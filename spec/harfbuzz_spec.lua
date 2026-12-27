@@ -426,6 +426,67 @@ describe("harfbuzz module", function()
     end)
   end)
 
+  describe("small Face and Font functions", function()
+    local face = harfbuzz.Face.new('fonts/notonastaliq.ttf')
+
+    it("counts the faces of a font file", function()
+      assert.are_equal(1, harfbuzz.Face.count(harfbuzz.Blob.new_from_file('fonts/notonastaliq.ttf')))
+      assert.are_equal(0, harfbuzz.Face.count(harfbuzz.Blob.new("not a font")))
+    end)
+
+    it("lists the names of a face", function()
+      local names = face:ot_name_list_names()
+      assert.True(#names > 0)
+      local found = false
+      for _, entry in ipairs(names) do
+        assert.are_equal("number", type(entry.name_id))
+        assert.is_not_nil(face:get_name(entry.name_id, entry.language))
+        if entry.name_id == harfbuzz.ot.NAME_ID_FONT_FAMILY and tostring(entry.language) == "en" then
+          found = true
+        end
+      end
+      assert.True(found)
+    end)
+
+    it("returns nil for a face without size parameters", function()
+      assert.is_nil(face:ot_layout_get_size_params())
+    end)
+
+    it("synthesizes missing metrics", function()
+      local font = harfbuzz.Font.new(face)
+      if not font.ot_metrics_get_position_with_fallback then return end
+      local missing = harfbuzz.Tag.new("none")
+      assert.is_nil(font:ot_metrics_get_position(missing))
+      assert.are_equal(0, font:ot_metrics_get_position_with_fallback(missing))
+      local ascender = harfbuzz.Tag.new("hasc")
+      assert.are_equal(font:ot_metrics_get_position(ascender),
+                       font:ot_metrics_get_position_with_fallback(ascender))
+    end)
+
+    it("widens the advances with synthetic bold", function()
+      local font = harfbuzz.Font.new(face)
+      if not font.set_synthetic_bold then return end
+      local gid = font:get_nominal_glyph(0x0633)
+      local advance = font:get_glyph_h_advance(gid)
+      font:set_synthetic_bold(0.25, 0.5)
+      local x, y, in_place = font:get_synthetic_bold()
+      assert.are_same({ 0.25, 0.5, false }, { x, y, in_place })
+      assert.are_equal(advance + face:get_upem() // 4, font:get_glyph_h_advance(gid))
+      font:set_synthetic_bold(0.25, 0.5, true)
+      assert.are_equal(advance, font:get_glyph_h_advance(gid))
+    end)
+
+    it("widens the glyph extents with synthetic slant", function()
+      local font = harfbuzz.Font.new(face)
+      if not font.set_synthetic_slant then return end
+      local gid = font:get_nominal_glyph(0x0633)
+      local width = font:get_glyph_extents(gid).width
+      font:set_synthetic_slant(0.25)
+      assert.are_equal(0.25, font:get_synthetic_slant())
+      assert.True(font:get_glyph_extents(gid).width > width)
+    end)
+  end)
+
   describe("harfbuzz.Feature", function()
     it("can be initialised with a valid feature string", function()
       harfbuzz.Feature.new('kern')

@@ -44,6 +44,13 @@ static int face_new_from_blob(lua_State *L) {
   return 1;
 }
 
+static int face_count(lua_State *L) {
+  Blob *blob = (Blob *)luaL_checkudata(L, 1, "harfbuzz.Blob");
+
+  lua_pushinteger(L, hb_face_count(*blob));
+  return 1;
+}
+
 static int face_get_glyph_count(lua_State *L) {
   Face *f = (Face *)luaL_checkudata(L, 1, "harfbuzz.Face");
 
@@ -72,6 +79,57 @@ static int face_get_name(lua_State *L) {
       lua_pushstring(L, name);
       free(name);
     }
+  } else {
+    lua_pushnil(L);
+  }
+
+  return 1;
+}
+
+static int face_ot_name_list_names(lua_State *L) {
+  Face *f = (Face *)luaL_checkudata(L, 1, "harfbuzz.Face");
+  unsigned int count;
+  const hb_ot_name_entry_t *entries = hb_ot_name_list_names(*f, &count);
+
+  if (count) {
+    lua_createtable(L, count, 0);
+    for (unsigned int i = 0; i < count; i++) {
+      lua_createtable(L, 0, 2);
+      lua_pushinteger(L, entries[i].name_id);
+      lua_setfield(L, -2, "name_id");
+
+      Language *lang = (Language *)lua_newuserdata(L, sizeof(*lang));
+      luaL_getmetatable(L, "harfbuzz.Language");
+      lua_setmetatable(L, -2);
+      *lang = entries[i].language;
+      lua_setfield(L, -2, "language");
+
+      lua_rawseti(L, -2, i + 1);
+    }
+  } else {
+    lua_pushnil(L);
+  }
+
+  return 1;
+}
+
+static int face_ot_layout_get_size_params(lua_State *L) {
+  Face *f = (Face *)luaL_checkudata(L, 1, "harfbuzz.Face");
+  unsigned int design_size, subfamily_id, range_start, range_end;
+  hb_ot_name_id_t subfamily_name_id;
+
+  if (hb_ot_layout_get_size_params(*f, &design_size, &subfamily_id, &subfamily_name_id, &range_start, &range_end)) {
+    lua_createtable(L, 0, 5);
+    lua_pushinteger(L, design_size);
+    lua_setfield(L, -2, "design_size");
+    lua_pushinteger(L, subfamily_id);
+    lua_setfield(L, -2, "subfamily_id");
+    lua_pushinteger(L, subfamily_name_id);
+    lua_setfield(L, -2, "subfamily_name_id");
+    lua_pushinteger(L, range_start);
+    lua_setfield(L, -2, "range_start");
+    lua_pushinteger(L, range_end);
+    lua_setfield(L, -2, "range_end");
   } else {
     lua_pushnil(L);
   }
@@ -640,6 +698,8 @@ static const struct luaL_Reg face_methods[] = {
   { "ot_color_has_png", face_ot_color_has_png },
   { "ot_color_has_svg", face_ot_color_has_svg },
   { "ot_color_glyph_get_svg", face_ot_color_glyph_get_svg },
+  { "ot_name_list_names", face_ot_name_list_names },
+  { "ot_layout_get_size_params", face_ot_layout_get_size_params },
   { "ot_layout_get_script_tags", face_ot_layout_get_script_tags },
   { "ot_layout_get_language_tags", face_ot_layout_get_language_tags },
   { "ot_layout_get_feature_tags", face_ot_layout_get_feature_tags },
@@ -658,6 +718,7 @@ static const struct luaL_Reg face_methods[] = {
 
 static const struct luaL_Reg face_functions[] = {
   { "new", face_new },
+  { "count", face_count },
   { "new_from_blob", face_new_from_blob },
   { NULL,  NULL }
 };
