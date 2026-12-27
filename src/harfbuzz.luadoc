@@ -696,6 +696,35 @@
 -- @function unicode.script
 
 
+--- OpenType tag functions.
+-- Conversions between scripts and languages and their OpenType tags.
+-- @section ot-tag-functions
+
+--- Wraps `hb_ot_tags_from_script_and_language`.
+-- @param script a `Script` object.
+-- @param language a `Language` object.
+-- @return table of script `Tag`s in order of preference, or `nil`.
+-- @return table of language `Tag`s in order of preference, or `nil`.
+-- @function ot.tags_from_script_and_language
+
+--- Wraps `hb_ot_tag_to_script`.
+-- @param tag OpenType script `Tag`.
+-- @return a `Script` object.
+-- @function ot.tag_to_script
+
+--- Wraps `hb_ot_tag_to_language`.
+-- @param tag OpenType language `Tag`.
+-- @return a `Language` object, `Language.INVALID` for the default language tag (`dflt`).
+-- @function ot.tag_to_language
+
+--- Wraps `hb_ot_tags_to_script_and_language`.
+-- @param script_tag OpenType script `Tag`.
+-- @param language_tag OpenType language `Tag`.
+-- @return a `Script` object.
+-- @return a `Language` object.
+-- @function ot.tags_to_script_and_language
+
+
 --- Predefined Name IDs.
 -- Predefined OpenType 'name' table name identifier.
 -- @section predefined-name-ids

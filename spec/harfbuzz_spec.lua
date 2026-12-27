@@ -680,4 +680,65 @@ describe("harfbuzz module", function()
       assert.are_equal(harfbuzz.Script.new("Latn"), s)
     end)
   end)
+
+  describe("harfbuzz.ot", function()
+    local ot = harfbuzz.ot
+
+    local function strings(tags)
+      if not tags then return nil end
+      local t = {}
+      for i, tag in ipairs(tags) do t[i] = tostring(tag) end
+      return t
+    end
+
+    local function tags(script, language)
+      local s, l = ot.tags_from_script_and_language(
+        harfbuzz.Script.new(script), harfbuzz.Language.new(language))
+      return strings(s), strings(l)
+    end
+
+    it("converts a script and a language to OpenType tags", function()
+      local s, l = tags("Hebr", "he")
+      assert.are_same({ "hebr" }, s)
+      assert.are_same({ "IWR " }, l)
+    end)
+
+    it("returns several tags in order of preference", function()
+      local s, l = tags("Deva", "hi")
+      assert.are_same({ "dev3", "dev2", "deva" }, s)
+      assert.are_same({ "HIN " }, l)
+      s, l = tags("Hant", "zh-HK")
+      assert.are_same({ "hani" }, s)
+      assert.are_same({ "ZHH " }, l)
+      s, l = tags("Latn", "bi")
+      assert.are_same({ "latn" }, s)
+      assert.are_same({ "BIS ", "CPP " }, l)
+    end)
+
+    it("returns nil for a language without tags", function()
+      local _, l = tags("Latn", nil)
+      assert.is_nil(l)
+    end)
+
+    it("raises an error for arguments of a wrong type", function()
+      assert.has_error(function() ot.tags_from_script_and_language("Hebr", "he") end)
+      assert.has_error(function() ot.tag_to_script("hebr") end)
+      assert.has_error(function() ot.tag_to_language("IWR ") end)
+    end)
+
+    it("converts a tag to a script", function()
+      assert.are_equal(harfbuzz.Script.new("Deva"), ot.tag_to_script(harfbuzz.Tag.new("dev2")))
+    end)
+
+    it("converts a tag to a language", function()
+      assert.are_equal(harfbuzz.Language.new("he"), ot.tag_to_language(harfbuzz.Tag.new("IWR ")))
+      assert.are_equal(harfbuzz.Language.INVALID, ot.tag_to_language(harfbuzz.Tag.new("dflt")))
+    end)
+
+    it("converts a script tag and a language tag to a script and a language", function()
+      local s, l = ot.tags_to_script_and_language(harfbuzz.Tag.new("arab"), harfbuzz.Tag.new("URD "))
+      assert.are_equal(harfbuzz.Script.new("Arab"), s)
+      assert.are_equal(harfbuzz.Language.new("ur"), l)
+    end)
+  end)
 end)
