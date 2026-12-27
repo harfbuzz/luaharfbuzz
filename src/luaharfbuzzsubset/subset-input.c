@@ -56,6 +56,20 @@ static int subset_input_unicode_set(lua_State *L) {
   return 1;
 }
 
+// hb_subset_input_get_flags
+static int subset_input_get_flags(lua_State *L) {
+  SubsetInput *input = (SubsetInput *)luaL_checkudata(L, 1, "harfbuzz.SubsetInput");
+  lua_pushinteger(L, hb_subset_input_get_flags(*input));
+  return 1;
+}
+
+// hb_subset_input_set_flags
+static int subset_input_set_flags(lua_State *L) {
+  SubsetInput *input = (SubsetInput *)luaL_checkudata(L, 1, "harfbuzz.SubsetInput");
+  hb_subset_input_set_flags(*input, (unsigned int) luaL_checkinteger(L, 2));
+  return 0;
+}
+
 // subset_input_destroy
 static int subset_input_destroy(lua_State *L) {
   SubsetInput *input = (SubsetInput *)luaL_checkudata(L, 1, "harfbuzz.SubsetInput");
@@ -68,13 +82,43 @@ static const struct luaL_Reg subset_methods[] = {
     {"unicode_set", subset_input_unicode_set},
     {"pin_axis_location", subset_input_pin_axis_location},
     {"keep_everything", subset_input_keep_everything},
+    {"get_flags", subset_input_get_flags},
+    {"set_flags", subset_input_set_flags},
     {NULL, NULL}};
 
 static const struct luaL_Reg subset_functions[] = {
     {"new", subset_input_new},
     {NULL, NULL}};
 
+static const struct luahb_constant_t subset_constants[] = {
+    {"FLAGS_DEFAULT", HB_SUBSET_FLAGS_DEFAULT},
+    {"FLAGS_NO_HINTING", HB_SUBSET_FLAGS_NO_HINTING},
+    {"FLAGS_RETAIN_GIDS", HB_SUBSET_FLAGS_RETAIN_GIDS},
+    {"FLAGS_DESUBROUTINIZE", HB_SUBSET_FLAGS_DESUBROUTINIZE},
+    {"FLAGS_NAME_LEGACY", HB_SUBSET_FLAGS_NAME_LEGACY},
+    {"FLAGS_SET_OVERLAPS_FLAG", HB_SUBSET_FLAGS_SET_OVERLAPS_FLAG},
+    {"FLAGS_PASSTHROUGH_UNRECOGNIZED", HB_SUBSET_FLAGS_PASSTHROUGH_UNRECOGNIZED},
+    {"FLAGS_NOTDEF_OUTLINE", HB_SUBSET_FLAGS_NOTDEF_OUTLINE},
+    {"FLAGS_GLYPH_NAMES", HB_SUBSET_FLAGS_GLYPH_NAMES},
+    {"FLAGS_NO_PRUNE_UNICODE_RANGES", HB_SUBSET_FLAGS_NO_PRUNE_UNICODE_RANGES},
+#if HB_VERSION_ATLEAST(7, 2, 0)
+    {"FLAGS_NO_LAYOUT_CLOSURE", HB_SUBSET_FLAGS_NO_LAYOUT_CLOSURE},
+#endif
+#if HB_VERSION_ATLEAST(8, 5, 0)
+    {"FLAGS_OPTIMIZE_IUP_DELTAS", HB_SUBSET_FLAGS_OPTIMIZE_IUP_DELTAS},
+#endif
+#if HB_VERSION_ATLEAST(11, 1, 0)
+    {"FLAGS_NO_BIDI_CLOSURE", HB_SUBSET_FLAGS_NO_BIDI_CLOSURE},
+#endif
+#if HB_VERSION_ATLEAST(13, 0, 0)
+    {"FLAGS_DOWNGRADE_CFF2", HB_SUBSET_FLAGS_DOWNGRADE_CFF2},
+#endif
+#if HB_VERSION_ATLEAST(14, 3, 0)
+    {"FLAGS_CFF_IDENTITY_CHARSET", HB_SUBSET_FLAGS_CFF_IDENTITY_CHARSET},
+#endif
+    {NULL, 0}};
+
 int register_subset_input(lua_State *L) {
   return register_class(L, "harfbuzz.SubsetInput", subset_methods, subset_functions,
-                        NULL);
+                        subset_constants);
 }

@@ -140,4 +140,33 @@ describe("harfbuzzsubset basic usage", function()
             :format(subset_glyphs, orig_glyphs)
         )
     end)
+
+    it("gets and sets flags", function()
+        local SubsetInput = hb_subset.SubsetInput
+        local input = SubsetInput.new()
+        assert.are_equal(SubsetInput.FLAGS_DEFAULT, input:get_flags())
+
+        local flags = SubsetInput.FLAGS_NO_HINTING | SubsetInput.FLAGS_RETAIN_GIDS
+        input:set_flags(flags)
+        assert.are_equal(flags, input:get_flags())
+
+        input:set_flags(SubsetInput.FLAGS_DEFAULT)
+        assert.are_equal(SubsetInput.FLAGS_DEFAULT, input:get_flags())
+    end)
+
+    it("keeps glyph indices with FLAGS_RETAIN_GIDS", function()
+        local face = hb.Face.new(font_path)
+        local font = hb.Font.new(face)
+
+        local function gid_after_subset(flags)
+            local input = hb_subset.SubsetInput.new()
+            input:unicode_set():add(0x41)
+            input:set_flags(flags)
+            return hb.Font.new(hb_subset.subset(face, input)):get_nominal_glyph(0x41)
+        end
+
+        local gid = font:get_nominal_glyph(0x41)
+        assert.are_equal(gid, gid_after_subset(hb_subset.SubsetInput.FLAGS_RETAIN_GIDS))
+        assert.are_not_equal(gid, gid_after_subset(hb_subset.SubsetInput.FLAGS_DEFAULT))
+    end)
 end)
