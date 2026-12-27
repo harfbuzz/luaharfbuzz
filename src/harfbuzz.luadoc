@@ -135,6 +135,15 @@
 --  @return `Blob` containing the SVG data, or `nil`.
 --  @function Face:ot_color_glyph_get_svg
 
+--- Wraps `hb_ot_math_has_data`.
+--  @return boolean indicating whether the face has a `MATH` table.
+--  @function Face:ot_math_has_data
+
+--- Wraps `hb_ot_math_is_glyph_extended_shape`.
+--  @param glyph glyph index.
+--  @return boolean indicating whether the glyph is an extended shape.
+--  @function Face:ot_math_is_glyph_extended_shape
+
 --- Wraps `hb_ot_var_has_data`.
 --  @return boolean indicating whether the face has OpenType variation data.
 --  @function Face:ot_var_has_data
@@ -311,6 +320,54 @@
 --  @param tag a `Tag` object for the metric.
 --  @return integer y variation value.
 --  @function Font:ot_metrics_get_y_variation
+
+--- Wraps `hb_ot_math_get_constant`.
+--  @param constant an `ot.MATH_CONSTANT_*` constant.
+--  @return integer value of the constant, `0` if the font has no math data. Percentages are not scaled.
+--  @function Font:ot_math_get_constant
+
+--- Wraps `hb_ot_math_get_glyph_italics_correction`.
+--  @param glyph glyph index.
+--  @return integer italics correction, or `0`.
+--  @function Font:ot_math_get_glyph_italics_correction
+
+--- Wraps `hb_ot_math_get_glyph_top_accent_attachment`.
+--  @param glyph glyph index.
+--  @return integer top accent attachment, half the advance width of the glyph if the font does not give one.
+--  @function Font:ot_math_get_glyph_top_accent_attachment
+
+--- Wraps `hb_ot_math_get_glyph_kerning`.
+--  @param glyph glyph index.
+--  @param kern an `ot.MATH_KERN_*` constant.
+--  @param correction_height integer height at which to get the kerning.
+--  @return integer kerning, or `0`.
+--  @function Font:ot_math_get_glyph_kerning
+
+--- Wraps `hb_ot_math_get_glyph_kernings`.
+--  @param glyph glyph index.
+--  @param kern an `ot.MATH_KERN_*` constant.
+--  @return table of tables each with `max_correction_height` and `kern_value` fields, or `nil`.
+--  The `max_correction_height` of the last one is always 2147483647.
+--  @function Font:ot_math_get_glyph_kernings
+
+--- Wraps `hb_ot_math_get_glyph_variants`.
+--  @param glyph glyph index.
+--  @param direction a `Direction` object, the direction of the stretching.
+--  @return table of tables each with `glyph` and `advance` fields, or `nil`.
+--  @function Font:ot_math_get_glyph_variants
+
+--- Wraps `hb_ot_math_get_min_connector_overlap`.
+--  @param direction a `Direction` object, the direction of the stretching.
+--  @return integer minimum overlap of connecting glyphs, or `0`.
+--  @function Font:ot_math_get_min_connector_overlap
+
+--- Wraps `hb_ot_math_get_glyph_assembly`.
+--  @param glyph glyph index.
+--  @param direction a `Direction` object, the direction of the stretching.
+--  @return table of tables each with `glyph`, `start_connector_length`, `end_connector_length`,
+--  `full_advance` and `flags` (see `ot.MATH_GLYPH_PART_FLAG_EXTENDER`) fields, or `nil`.
+--  @return integer italics correction of the assembly.
+--  @function Font:ot_math_get_glyph_assembly
 
 --- Wraps `hb_font_set_variations`.
 --  @param ... one or more `Variation` objects.
@@ -789,3 +846,190 @@
 
 --- Wraps `HB_OT_LAYOUT_NO_VARIATIONS_INDEX`
 -- @field ot.LAYOUT_NO_VARIATIONS_INDEX
+
+--- Predefined Math Constants.
+-- Constants for the `ot_math_*` functions.
+-- @section predefined-math-constants
+
+--- Wraps `HB_OT_MATH_CONSTANT_SCRIPT_PERCENT_SCALE_DOWN`
+-- @field ot.MATH_CONSTANT_SCRIPT_PERCENT_SCALE_DOWN
+
+--- Wraps `HB_OT_MATH_CONSTANT_SCRIPT_SCRIPT_PERCENT_SCALE_DOWN`
+-- @field ot.MATH_CONSTANT_SCRIPT_SCRIPT_PERCENT_SCALE_DOWN
+
+--- Wraps `HB_OT_MATH_CONSTANT_DELIMITED_SUB_FORMULA_MIN_HEIGHT`
+-- @field ot.MATH_CONSTANT_DELIMITED_SUB_FORMULA_MIN_HEIGHT
+
+--- Wraps `HB_OT_MATH_CONSTANT_DISPLAY_OPERATOR_MIN_HEIGHT`
+-- @field ot.MATH_CONSTANT_DISPLAY_OPERATOR_MIN_HEIGHT
+
+--- Wraps `HB_OT_MATH_CONSTANT_MATH_LEADING`
+-- @field ot.MATH_CONSTANT_MATH_LEADING
+
+--- Wraps `HB_OT_MATH_CONSTANT_AXIS_HEIGHT`
+-- @field ot.MATH_CONSTANT_AXIS_HEIGHT
+
+--- Wraps `HB_OT_MATH_CONSTANT_ACCENT_BASE_HEIGHT`
+-- @field ot.MATH_CONSTANT_ACCENT_BASE_HEIGHT
+
+--- Wraps `HB_OT_MATH_CONSTANT_FLATTENED_ACCENT_BASE_HEIGHT`
+-- @field ot.MATH_CONSTANT_FLATTENED_ACCENT_BASE_HEIGHT
+
+--- Wraps `HB_OT_MATH_CONSTANT_SUBSCRIPT_SHIFT_DOWN`
+-- @field ot.MATH_CONSTANT_SUBSCRIPT_SHIFT_DOWN
+
+--- Wraps `HB_OT_MATH_CONSTANT_SUBSCRIPT_TOP_MAX`
+-- @field ot.MATH_CONSTANT_SUBSCRIPT_TOP_MAX
+
+--- Wraps `HB_OT_MATH_CONSTANT_SUBSCRIPT_BASELINE_DROP_MIN`
+-- @field ot.MATH_CONSTANT_SUBSCRIPT_BASELINE_DROP_MIN
+
+--- Wraps `HB_OT_MATH_CONSTANT_SUPERSCRIPT_SHIFT_UP`
+-- @field ot.MATH_CONSTANT_SUPERSCRIPT_SHIFT_UP
+
+--- Wraps `HB_OT_MATH_CONSTANT_SUPERSCRIPT_SHIFT_UP_CRAMPED`
+-- @field ot.MATH_CONSTANT_SUPERSCRIPT_SHIFT_UP_CRAMPED
+
+--- Wraps `HB_OT_MATH_CONSTANT_SUPERSCRIPT_BOTTOM_MIN`
+-- @field ot.MATH_CONSTANT_SUPERSCRIPT_BOTTOM_MIN
+
+--- Wraps `HB_OT_MATH_CONSTANT_SUPERSCRIPT_BASELINE_DROP_MAX`
+-- @field ot.MATH_CONSTANT_SUPERSCRIPT_BASELINE_DROP_MAX
+
+--- Wraps `HB_OT_MATH_CONSTANT_SUB_SUPERSCRIPT_GAP_MIN`
+-- @field ot.MATH_CONSTANT_SUB_SUPERSCRIPT_GAP_MIN
+
+--- Wraps `HB_OT_MATH_CONSTANT_SUPERSCRIPT_BOTTOM_MAX_WITH_SUBSCRIPT`
+-- @field ot.MATH_CONSTANT_SUPERSCRIPT_BOTTOM_MAX_WITH_SUBSCRIPT
+
+--- Wraps `HB_OT_MATH_CONSTANT_SPACE_AFTER_SCRIPT`
+-- @field ot.MATH_CONSTANT_SPACE_AFTER_SCRIPT
+
+--- Wraps `HB_OT_MATH_CONSTANT_UPPER_LIMIT_GAP_MIN`
+-- @field ot.MATH_CONSTANT_UPPER_LIMIT_GAP_MIN
+
+--- Wraps `HB_OT_MATH_CONSTANT_UPPER_LIMIT_BASELINE_RISE_MIN`
+-- @field ot.MATH_CONSTANT_UPPER_LIMIT_BASELINE_RISE_MIN
+
+--- Wraps `HB_OT_MATH_CONSTANT_LOWER_LIMIT_GAP_MIN`
+-- @field ot.MATH_CONSTANT_LOWER_LIMIT_GAP_MIN
+
+--- Wraps `HB_OT_MATH_CONSTANT_LOWER_LIMIT_BASELINE_DROP_MIN`
+-- @field ot.MATH_CONSTANT_LOWER_LIMIT_BASELINE_DROP_MIN
+
+--- Wraps `HB_OT_MATH_CONSTANT_STACK_TOP_SHIFT_UP`
+-- @field ot.MATH_CONSTANT_STACK_TOP_SHIFT_UP
+
+--- Wraps `HB_OT_MATH_CONSTANT_STACK_TOP_DISPLAY_STYLE_SHIFT_UP`
+-- @field ot.MATH_CONSTANT_STACK_TOP_DISPLAY_STYLE_SHIFT_UP
+
+--- Wraps `HB_OT_MATH_CONSTANT_STACK_BOTTOM_SHIFT_DOWN`
+-- @field ot.MATH_CONSTANT_STACK_BOTTOM_SHIFT_DOWN
+
+--- Wraps `HB_OT_MATH_CONSTANT_STACK_BOTTOM_DISPLAY_STYLE_SHIFT_DOWN`
+-- @field ot.MATH_CONSTANT_STACK_BOTTOM_DISPLAY_STYLE_SHIFT_DOWN
+
+--- Wraps `HB_OT_MATH_CONSTANT_STACK_GAP_MIN`
+-- @field ot.MATH_CONSTANT_STACK_GAP_MIN
+
+--- Wraps `HB_OT_MATH_CONSTANT_STACK_DISPLAY_STYLE_GAP_MIN`
+-- @field ot.MATH_CONSTANT_STACK_DISPLAY_STYLE_GAP_MIN
+
+--- Wraps `HB_OT_MATH_CONSTANT_STRETCH_STACK_TOP_SHIFT_UP`
+-- @field ot.MATH_CONSTANT_STRETCH_STACK_TOP_SHIFT_UP
+
+--- Wraps `HB_OT_MATH_CONSTANT_STRETCH_STACK_BOTTOM_SHIFT_DOWN`
+-- @field ot.MATH_CONSTANT_STRETCH_STACK_BOTTOM_SHIFT_DOWN
+
+--- Wraps `HB_OT_MATH_CONSTANT_STRETCH_STACK_GAP_ABOVE_MIN`
+-- @field ot.MATH_CONSTANT_STRETCH_STACK_GAP_ABOVE_MIN
+
+--- Wraps `HB_OT_MATH_CONSTANT_STRETCH_STACK_GAP_BELOW_MIN`
+-- @field ot.MATH_CONSTANT_STRETCH_STACK_GAP_BELOW_MIN
+
+--- Wraps `HB_OT_MATH_CONSTANT_FRACTION_NUMERATOR_SHIFT_UP`
+-- @field ot.MATH_CONSTANT_FRACTION_NUMERATOR_SHIFT_UP
+
+--- Wraps `HB_OT_MATH_CONSTANT_FRACTION_NUMERATOR_DISPLAY_STYLE_SHIFT_UP`
+-- @field ot.MATH_CONSTANT_FRACTION_NUMERATOR_DISPLAY_STYLE_SHIFT_UP
+
+--- Wraps `HB_OT_MATH_CONSTANT_FRACTION_DENOMINATOR_SHIFT_DOWN`
+-- @field ot.MATH_CONSTANT_FRACTION_DENOMINATOR_SHIFT_DOWN
+
+--- Wraps `HB_OT_MATH_CONSTANT_FRACTION_DENOMINATOR_DISPLAY_STYLE_SHIFT_DOWN`
+-- @field ot.MATH_CONSTANT_FRACTION_DENOMINATOR_DISPLAY_STYLE_SHIFT_DOWN
+
+--- Wraps `HB_OT_MATH_CONSTANT_FRACTION_NUMERATOR_GAP_MIN`
+-- @field ot.MATH_CONSTANT_FRACTION_NUMERATOR_GAP_MIN
+
+--- Wraps `HB_OT_MATH_CONSTANT_FRACTION_NUM_DISPLAY_STYLE_GAP_MIN`
+-- @field ot.MATH_CONSTANT_FRACTION_NUM_DISPLAY_STYLE_GAP_MIN
+
+--- Wraps `HB_OT_MATH_CONSTANT_FRACTION_RULE_THICKNESS`
+-- @field ot.MATH_CONSTANT_FRACTION_RULE_THICKNESS
+
+--- Wraps `HB_OT_MATH_CONSTANT_FRACTION_DENOMINATOR_GAP_MIN`
+-- @field ot.MATH_CONSTANT_FRACTION_DENOMINATOR_GAP_MIN
+
+--- Wraps `HB_OT_MATH_CONSTANT_FRACTION_DENOM_DISPLAY_STYLE_GAP_MIN`
+-- @field ot.MATH_CONSTANT_FRACTION_DENOM_DISPLAY_STYLE_GAP_MIN
+
+--- Wraps `HB_OT_MATH_CONSTANT_SKEWED_FRACTION_HORIZONTAL_GAP`
+-- @field ot.MATH_CONSTANT_SKEWED_FRACTION_HORIZONTAL_GAP
+
+--- Wraps `HB_OT_MATH_CONSTANT_SKEWED_FRACTION_VERTICAL_GAP`
+-- @field ot.MATH_CONSTANT_SKEWED_FRACTION_VERTICAL_GAP
+
+--- Wraps `HB_OT_MATH_CONSTANT_OVERBAR_VERTICAL_GAP`
+-- @field ot.MATH_CONSTANT_OVERBAR_VERTICAL_GAP
+
+--- Wraps `HB_OT_MATH_CONSTANT_OVERBAR_RULE_THICKNESS`
+-- @field ot.MATH_CONSTANT_OVERBAR_RULE_THICKNESS
+
+--- Wraps `HB_OT_MATH_CONSTANT_OVERBAR_EXTRA_ASCENDER`
+-- @field ot.MATH_CONSTANT_OVERBAR_EXTRA_ASCENDER
+
+--- Wraps `HB_OT_MATH_CONSTANT_UNDERBAR_VERTICAL_GAP`
+-- @field ot.MATH_CONSTANT_UNDERBAR_VERTICAL_GAP
+
+--- Wraps `HB_OT_MATH_CONSTANT_UNDERBAR_RULE_THICKNESS`
+-- @field ot.MATH_CONSTANT_UNDERBAR_RULE_THICKNESS
+
+--- Wraps `HB_OT_MATH_CONSTANT_UNDERBAR_EXTRA_DESCENDER`
+-- @field ot.MATH_CONSTANT_UNDERBAR_EXTRA_DESCENDER
+
+--- Wraps `HB_OT_MATH_CONSTANT_RADICAL_VERTICAL_GAP`
+-- @field ot.MATH_CONSTANT_RADICAL_VERTICAL_GAP
+
+--- Wraps `HB_OT_MATH_CONSTANT_RADICAL_DISPLAY_STYLE_VERTICAL_GAP`
+-- @field ot.MATH_CONSTANT_RADICAL_DISPLAY_STYLE_VERTICAL_GAP
+
+--- Wraps `HB_OT_MATH_CONSTANT_RADICAL_RULE_THICKNESS`
+-- @field ot.MATH_CONSTANT_RADICAL_RULE_THICKNESS
+
+--- Wraps `HB_OT_MATH_CONSTANT_RADICAL_EXTRA_ASCENDER`
+-- @field ot.MATH_CONSTANT_RADICAL_EXTRA_ASCENDER
+
+--- Wraps `HB_OT_MATH_CONSTANT_RADICAL_KERN_BEFORE_DEGREE`
+-- @field ot.MATH_CONSTANT_RADICAL_KERN_BEFORE_DEGREE
+
+--- Wraps `HB_OT_MATH_CONSTANT_RADICAL_KERN_AFTER_DEGREE`
+-- @field ot.MATH_CONSTANT_RADICAL_KERN_AFTER_DEGREE
+
+--- Wraps `HB_OT_MATH_CONSTANT_RADICAL_DEGREE_BOTTOM_RAISE_PERCENT`
+-- @field ot.MATH_CONSTANT_RADICAL_DEGREE_BOTTOM_RAISE_PERCENT
+
+--- Wraps `HB_OT_MATH_KERN_TOP_RIGHT`
+-- @field ot.MATH_KERN_TOP_RIGHT
+
+--- Wraps `HB_OT_MATH_KERN_TOP_LEFT`
+-- @field ot.MATH_KERN_TOP_LEFT
+
+--- Wraps `HB_OT_MATH_KERN_BOTTOM_RIGHT`
+-- @field ot.MATH_KERN_BOTTOM_RIGHT
+
+--- Wraps `HB_OT_MATH_KERN_BOTTOM_LEFT`
+-- @field ot.MATH_KERN_BOTTOM_LEFT
+
+--- Wraps `HB_OT_MATH_GLYPH_PART_FLAG_EXTENDER`
+-- @field ot.MATH_GLYPH_PART_FLAG_EXTENDER

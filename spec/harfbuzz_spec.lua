@@ -426,6 +426,32 @@ describe("harfbuzz module", function()
     end)
   end)
 
+  describe("OpenType math functions", function()
+    local ot = harfbuzz.ot
+    local ttb = harfbuzz.Direction.TTB
+    local face = harfbuzz.Face.new('fonts/notonastaliq.ttf')
+    local font = harfbuzz.Font.new(face)
+
+    it("report no data for a font without a MATH table", function()
+      assert.is_false(face:ot_math_has_data())
+      assert.is_false(face:ot_math_is_glyph_extended_shape(1))
+      assert.are_equal(0, font:ot_math_get_constant(ot.MATH_CONSTANT_AXIS_HEIGHT))
+      assert.are_equal(0, font:ot_math_get_glyph_italics_correction(1))
+      assert.are_equal(0, font:ot_math_get_glyph_kerning(1, ot.MATH_KERN_TOP_RIGHT, 100))
+      assert.are_equal(0, font:ot_math_get_min_connector_overlap(ttb))
+      assert.is_nil(font:ot_math_get_glyph_kernings(1, ot.MATH_KERN_TOP_RIGHT))
+      assert.is_nil(font:ot_math_get_glyph_variants(1, ttb))
+      local parts, italics_correction = font:ot_math_get_glyph_assembly(1, ttb)
+      assert.is_nil(parts)
+      assert.are_equal(0, italics_correction)
+    end)
+
+    it("return half the advance width as the default top accent attachment", function()
+      local gid = font:get_nominal_glyph(0x0633)
+      assert.are_equal(font:get_glyph_h_advance(gid) // 2, font:ot_math_get_glyph_top_accent_attachment(gid))
+    end)
+  end)
+
   describe("harfbuzz.Feature", function()
     it("can be initialised with a valid feature string", function()
       harfbuzz.Feature.new('kern')

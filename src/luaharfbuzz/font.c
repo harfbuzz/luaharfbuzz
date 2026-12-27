@@ -1,5 +1,9 @@
 #include "luaharfbuzz.h"
 
+/* Size of static arrays we use to avoid heap allocating memory when reading
+ * data from HarfBuzz. */
+#define STATIC_ARRAY_SIZE 128
+
 static int font_new(lua_State *L) {
   Font *f;
   Face *face = luaL_checkudata(L, 1, "harfbuzz.Face");
@@ -243,6 +247,149 @@ static int font_ot_metrics_get_y_variation(lua_State *L) {
   return 1;
 }
 
+static int font_ot_math_get_constant(lua_State *L) {
+  Font *f = (Font *)luaL_checkudata(L, 1, "harfbuzz.Font");
+  hb_ot_math_constant_t constant = (hb_ot_math_constant_t) luaL_checkinteger(L, 2);
+
+  lua_pushinteger(L, hb_ot_math_get_constant(*f, constant));
+  return 1;
+}
+
+static int font_ot_math_get_glyph_italics_correction(lua_State *L) {
+  Font *f = (Font *)luaL_checkudata(L, 1, "harfbuzz.Font");
+  hb_codepoint_t gid = (hb_codepoint_t) luaL_checkinteger(L, 2);
+
+  lua_pushinteger(L, hb_ot_math_get_glyph_italics_correction(*f, gid));
+  return 1;
+}
+
+static int font_ot_math_get_glyph_top_accent_attachment(lua_State *L) {
+  Font *f = (Font *)luaL_checkudata(L, 1, "harfbuzz.Font");
+  hb_codepoint_t gid = (hb_codepoint_t) luaL_checkinteger(L, 2);
+
+  lua_pushinteger(L, hb_ot_math_get_glyph_top_accent_attachment(*f, gid));
+  return 1;
+}
+
+static int font_ot_math_get_glyph_kerning(lua_State *L) {
+  Font *f = (Font *)luaL_checkudata(L, 1, "harfbuzz.Font");
+  hb_codepoint_t gid = (hb_codepoint_t) luaL_checkinteger(L, 2);
+  hb_ot_math_kern_t kern = (hb_ot_math_kern_t) luaL_checkinteger(L, 3);
+  hb_position_t correction_height = (hb_position_t) luaL_checkinteger(L, 4);
+
+  lua_pushinteger(L, hb_ot_math_get_glyph_kerning(*f, gid, kern, correction_height));
+  return 1;
+}
+
+static int font_ot_math_get_glyph_kernings(lua_State *L) {
+  Font *f = (Font *)luaL_checkudata(L, 1, "harfbuzz.Font");
+  hb_codepoint_t gid = (hb_codepoint_t) luaL_checkinteger(L, 2);
+  hb_ot_math_kern_t kern = (hb_ot_math_kern_t) luaL_checkinteger(L, 3);
+
+  hb_ot_math_kern_entry_t entries[STATIC_ARRAY_SIZE];
+  unsigned int count = hb_ot_math_get_glyph_kernings(*f, gid, kern, 0, NULL, NULL);
+
+  if (count) {
+    unsigned int i = 0, offset = 0;
+    lua_createtable(L, count, 0);
+    do {
+      count = STATIC_ARRAY_SIZE;
+      hb_ot_math_get_glyph_kernings(*f, gid, kern, offset, &count, entries);
+      for (i = 0; i < count; i++) {
+        lua_createtable(L, 0, 2);
+        lua_pushinteger(L, entries[i].max_correction_height);
+        lua_setfield(L, -2, "max_correction_height");
+        lua_pushinteger(L, entries[i].kern_value);
+        lua_setfield(L, -2, "kern_value");
+        lua_rawseti(L, -2, offset + i + 1);
+      }
+      offset += count;
+    } while (count == STATIC_ARRAY_SIZE);
+  } else {
+    lua_pushnil(L);
+  }
+
+  return 1;
+}
+
+static int font_ot_math_get_glyph_variants(lua_State *L) {
+  Font *f = (Font *)luaL_checkudata(L, 1, "harfbuzz.Font");
+  hb_codepoint_t gid = (hb_codepoint_t) luaL_checkinteger(L, 2);
+  Direction *dir = (Direction *)luaL_checkudata(L, 3, "harfbuzz.Direction");
+
+  hb_ot_math_glyph_variant_t variants[STATIC_ARRAY_SIZE];
+  unsigned int count = hb_ot_math_get_glyph_variants(*f, gid, *dir, 0, NULL, NULL);
+
+  if (count) {
+    unsigned int i = 0, offset = 0;
+    lua_createtable(L, count, 0);
+    do {
+      count = STATIC_ARRAY_SIZE;
+      hb_ot_math_get_glyph_variants(*f, gid, *dir, offset, &count, variants);
+      for (i = 0; i < count; i++) {
+        lua_createtable(L, 0, 2);
+        lua_pushinteger(L, variants[i].glyph);
+        lua_setfield(L, -2, "glyph");
+        lua_pushinteger(L, variants[i].advance);
+        lua_setfield(L, -2, "advance");
+        lua_rawseti(L, -2, offset + i + 1);
+      }
+      offset += count;
+    } while (count == STATIC_ARRAY_SIZE);
+  } else {
+    lua_pushnil(L);
+  }
+
+  return 1;
+}
+
+static int font_ot_math_get_min_connector_overlap(lua_State *L) {
+  Font *f = (Font *)luaL_checkudata(L, 1, "harfbuzz.Font");
+  Direction *dir = (Direction *)luaL_checkudata(L, 2, "harfbuzz.Direction");
+
+  lua_pushinteger(L, hb_ot_math_get_min_connector_overlap(*f, *dir));
+  return 1;
+}
+
+static int font_ot_math_get_glyph_assembly(lua_State *L) {
+  Font *f = (Font *)luaL_checkudata(L, 1, "harfbuzz.Font");
+  hb_codepoint_t gid = (hb_codepoint_t) luaL_checkinteger(L, 2);
+  Direction *dir = (Direction *)luaL_checkudata(L, 3, "harfbuzz.Direction");
+
+  hb_ot_math_glyph_part_t parts[STATIC_ARRAY_SIZE];
+  hb_position_t italics_correction = 0;
+  unsigned int count = hb_ot_math_get_glyph_assembly(*f, gid, *dir, 0, NULL, NULL, &italics_correction);
+
+  if (count) {
+    unsigned int i = 0, offset = 0;
+    lua_createtable(L, count, 0);
+    do {
+      count = STATIC_ARRAY_SIZE;
+      hb_ot_math_get_glyph_assembly(*f, gid, *dir, offset, &count, parts, NULL);
+      for (i = 0; i < count; i++) {
+        lua_createtable(L, 0, 5);
+        lua_pushinteger(L, parts[i].glyph);
+        lua_setfield(L, -2, "glyph");
+        lua_pushinteger(L, parts[i].start_connector_length);
+        lua_setfield(L, -2, "start_connector_length");
+        lua_pushinteger(L, parts[i].end_connector_length);
+        lua_setfield(L, -2, "end_connector_length");
+        lua_pushinteger(L, parts[i].full_advance);
+        lua_setfield(L, -2, "full_advance");
+        lua_pushinteger(L, parts[i].flags);
+        lua_setfield(L, -2, "flags");
+        lua_rawseti(L, -2, offset + i + 1);
+      }
+      offset += count;
+    } while (count == STATIC_ARRAY_SIZE);
+  } else {
+    lua_pushnil(L);
+  }
+
+  lua_pushinteger(L, italics_correction);
+  return 2;
+}
+
 static int font_set_variations(lua_State *L) {
   Font *f = (Font *)luaL_checkudata(L, 1, "harfbuzz.Font");
   unsigned int count = lua_gettop(L) - 1;
@@ -319,6 +466,14 @@ static const struct luaL_Reg font_methods[] = {
   { "ot_metrics_get_variation", font_ot_metrics_get_variation },
   { "ot_metrics_get_x_variation", font_ot_metrics_get_x_variation },
   { "ot_metrics_get_y_variation", font_ot_metrics_get_y_variation },
+  { "ot_math_get_constant", font_ot_math_get_constant },
+  { "ot_math_get_glyph_italics_correction", font_ot_math_get_glyph_italics_correction },
+  { "ot_math_get_glyph_top_accent_attachment", font_ot_math_get_glyph_top_accent_attachment },
+  { "ot_math_get_glyph_kerning", font_ot_math_get_glyph_kerning },
+  { "ot_math_get_glyph_kernings", font_ot_math_get_glyph_kernings },
+  { "ot_math_get_glyph_variants", font_ot_math_get_glyph_variants },
+  { "ot_math_get_min_connector_overlap", font_ot_math_get_min_connector_overlap },
+  { "ot_math_get_glyph_assembly", font_ot_math_get_glyph_assembly },
   { "set_variations", font_set_variations },
   { "set_var_coords_design", font_set_var_coords_design },
   { "set_var_coords_normalized", font_set_var_coords_normalized },
