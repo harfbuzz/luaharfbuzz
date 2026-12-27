@@ -69,6 +69,11 @@
 --  @return a `Face` object, or `nil` if the file cannot be read.
 --  @function Face.new
 
+--- Wraps `hb_face_count`.
+--  @param blob `Blob` holding the contents of a font file.
+--  @return number of faces in the blob, `0` if it is not a font.
+--  @function Face.count
+
 --- Wraps `hb_face_reference_blob`.
 --  @return `Blob` containing the raw font data, or `nil`.
 --  @function Face:blob
@@ -78,6 +83,15 @@
 --  @param[opt] lang a `Language` object; uses default language if omitted.
 --  @return name string, or `nil` if not found.
 --  @function Face:get_name
+
+--- Wraps `hb_ot_name_list_names`.
+--  @return table of tables each with `name_id` and `language` (a `Language` object) fields, or `nil`.
+--  @function Face:ot_name_list_names
+
+--- Wraps `hb_ot_layout_get_size_params`.
+--  @return table with `design_size`, `subfamily_id`, `subfamily_name_id`, `range_start` and `range_end`
+--  fields, or `nil` if the face has no `size` feature. The sizes are in decipoints.
+--  @function Face:ot_layout_get_size_params
 
 --- Wraps `hb_face_collect_unicodes`.
 --  @return table of codepoints supported by the face.
@@ -297,6 +311,12 @@
 --  @return integer position value, or `nil` if not available.
 --  @function Font:ot_metrics_get_position
 
+--- Wraps `hb_ot_metrics_get_position_with_fallback`.
+--  Available with HarfBuzz 4.0.0 or later.
+--  @param tag a `Tag` object for the metric.
+--  @return integer position value, a synthesized one if the font does not have it.
+--  @function Font:ot_metrics_get_position_with_fallback
+
 --- Wraps `hb_ot_metrics_get_variation`.
 --  @param tag a `Tag` object for the metric.
 --  @return number variation value.
@@ -311,6 +331,30 @@
 --  @param tag a `Tag` object for the metric.
 --  @return integer y variation value.
 --  @function Font:ot_metrics_get_y_variation
+
+--- Wraps `hb_font_set_synthetic_bold`.
+--  Available with HarfBuzz 7.0.0 or later.
+--  @param x_embolden number, the amount to embolden horizontally, relative to the font size.
+--  @param y_embolden number, the amount to embolden vertically, relative to the font size.
+--  @param[opt=false] in_place boolean, whether to keep the advance widths of the glyphs.
+--  @function Font:set_synthetic_bold
+
+--- Wraps `hb_font_get_synthetic_bold`.
+--  Available with HarfBuzz 7.0.0 or later.
+--  @return number, the horizontal amount.
+--  @return number, the vertical amount.
+--  @return boolean, whether the advance widths are kept.
+--  @function Font:get_synthetic_bold
+
+--- Wraps `hb_font_set_synthetic_slant`.
+--  Available with HarfBuzz 3.3.0 or later.
+--  @param slant number, the slant ratio, `0.2` for a 20% slant.
+--  @function Font:set_synthetic_slant
+
+--- Wraps `hb_font_get_synthetic_slant`.
+--  Available with HarfBuzz 3.3.0 or later.
+--  @return number, the slant ratio.
+--  @function Font:get_synthetic_slant
 
 --- Wraps `hb_font_set_variations`.
 --  @param ... one or more `Variation` objects.

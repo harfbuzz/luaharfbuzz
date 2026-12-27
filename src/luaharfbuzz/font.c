@@ -216,6 +216,19 @@ static int font_ot_metrics_get_position(lua_State *L) {
   return 1;
 }
 
+#if HB_VERSION_ATLEAST(4, 0, 0)
+static int font_ot_metrics_get_position_with_fallback(lua_State *L) {
+  Font *f = (Font *)luaL_checkudata(L, 1, "harfbuzz.Font");
+  Tag *t = (Tag *)luaL_checkudata(L, 2, "harfbuzz.Tag");
+  hb_position_t result;
+
+  hb_ot_metrics_get_position_with_fallback(*f, *t, &result);
+  lua_pushinteger(L, result);
+
+  return 1;
+}
+#endif
+
 static int font_ot_metrics_get_variation(lua_State *L) {
   Font *f = (Font *)luaL_checkudata(L, 1, "harfbuzz.Font");
   Tag *t = (Tag *)luaL_checkudata(L, 2, "harfbuzz.Tag");
@@ -242,6 +255,46 @@ static int font_ot_metrics_get_y_variation(lua_State *L) {
 
   return 1;
 }
+
+#if HB_VERSION_ATLEAST(7, 0, 0)
+static int font_set_synthetic_bold(lua_State *L) {
+  Font *f = (Font *)luaL_checkudata(L, 1, "harfbuzz.Font");
+  float x_embolden = (float) luaL_checknumber(L, 2);
+  float y_embolden = (float) luaL_checknumber(L, 3);
+  hb_bool_t in_place = lua_toboolean(L, 4);
+
+  hb_font_set_synthetic_bold(*f, x_embolden, y_embolden, in_place);
+  return 0;
+}
+
+static int font_get_synthetic_bold(lua_State *L) {
+  Font *f = (Font *)luaL_checkudata(L, 1, "harfbuzz.Font");
+  float x_embolden, y_embolden;
+  hb_bool_t in_place;
+
+  hb_font_get_synthetic_bold(*f, &x_embolden, &y_embolden, &in_place);
+  lua_pushnumber(L, x_embolden);
+  lua_pushnumber(L, y_embolden);
+  lua_pushboolean(L, in_place);
+  return 3;
+}
+#endif
+
+#if HB_VERSION_ATLEAST(3, 3, 0)
+static int font_set_synthetic_slant(lua_State *L) {
+  Font *f = (Font *)luaL_checkudata(L, 1, "harfbuzz.Font");
+
+  hb_font_set_synthetic_slant(*f, (float) luaL_checknumber(L, 2));
+  return 0;
+}
+
+static int font_get_synthetic_slant(lua_State *L) {
+  Font *f = (Font *)luaL_checkudata(L, 1, "harfbuzz.Font");
+
+  lua_pushnumber(L, hb_font_get_synthetic_slant(*f));
+  return 1;
+}
+#endif
 
 static int font_set_variations(lua_State *L) {
   Font *f = (Font *)luaL_checkudata(L, 1, "harfbuzz.Font");
@@ -316,9 +369,20 @@ static const struct luaL_Reg font_methods[] = {
 #endif
   { "ot_color_glyph_get_png", font_ot_color_glyph_get_png },
   { "ot_metrics_get_position", font_ot_metrics_get_position },
+#if HB_VERSION_ATLEAST(4, 0, 0)
+  { "ot_metrics_get_position_with_fallback", font_ot_metrics_get_position_with_fallback },
+#endif
   { "ot_metrics_get_variation", font_ot_metrics_get_variation },
   { "ot_metrics_get_x_variation", font_ot_metrics_get_x_variation },
   { "ot_metrics_get_y_variation", font_ot_metrics_get_y_variation },
+#if HB_VERSION_ATLEAST(7, 0, 0)
+  { "set_synthetic_bold", font_set_synthetic_bold },
+  { "get_synthetic_bold", font_get_synthetic_bold },
+#endif
+#if HB_VERSION_ATLEAST(3, 3, 0)
+  { "set_synthetic_slant", font_set_synthetic_slant },
+  { "get_synthetic_slant", font_get_synthetic_slant },
+#endif
   { "set_variations", font_set_variations },
   { "set_var_coords_design", font_set_var_coords_design },
   { "set_var_coords_normalized", font_set_var_coords_normalized },
