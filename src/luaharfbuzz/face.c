@@ -398,6 +398,21 @@ static int face_ot_color_has_png(lua_State *L) {
   return 1;
 }
 
+static int face_ot_math_has_data(lua_State *L) {
+  Face *f = (Face *)luaL_checkudata(L, 1, "harfbuzz.Face");
+
+  lua_pushboolean(L, hb_ot_math_has_data(*f));
+  return 1;
+}
+
+static int face_ot_math_is_glyph_extended_shape(lua_State *L) {
+  Face *f = (Face *)luaL_checkudata(L, 1, "harfbuzz.Face");
+  hb_codepoint_t gid = (hb_codepoint_t) luaL_checkinteger(L, 2);
+
+  lua_pushboolean(L, hb_ot_math_is_glyph_extended_shape(*f, gid));
+  return 1;
+}
+
 static int face_ot_color_has_svg(lua_State *L) {
   Face *f = (Face *)luaL_checkudata(L, 1, "harfbuzz.Face");
 
@@ -640,6 +655,8 @@ static const struct luaL_Reg face_methods[] = {
   { "ot_color_has_png", face_ot_color_has_png },
   { "ot_color_has_svg", face_ot_color_has_svg },
   { "ot_color_glyph_get_svg", face_ot_color_glyph_get_svg },
+  { "ot_math_has_data", face_ot_math_has_data },
+  { "ot_math_is_glyph_extended_shape", face_ot_math_is_glyph_extended_shape },
   { "ot_layout_get_script_tags", face_ot_layout_get_script_tags },
   { "ot_layout_get_language_tags", face_ot_layout_get_language_tags },
   { "ot_layout_get_feature_tags", face_ot_layout_get_feature_tags },
