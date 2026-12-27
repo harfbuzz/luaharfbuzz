@@ -34,11 +34,93 @@ static const struct luahb_constant_t ot_constants[] = {
   { NULL, 0 }
 };
 
+static void push_tag(lua_State *L, hb_tag_t tag) {
+  Tag *tp = (Tag *)lua_newuserdata(L, sizeof(*tp));
+  luaL_getmetatable(L, "harfbuzz.Tag");
+  lua_setmetatable(L, -2);
+  *tp = tag;
+}
+
+static void push_script(lua_State *L, hb_script_t script) {
+  Script *sp = (Script *)lua_newuserdata(L, sizeof(*sp));
+  luaL_getmetatable(L, "harfbuzz.Script");
+  lua_setmetatable(L, -2);
+  *sp = script;
+}
+
+static void push_language(lua_State *L, hb_language_t language) {
+  Language *lp = (Language *)lua_newuserdata(L, sizeof(*lp));
+  luaL_getmetatable(L, "harfbuzz.Language");
+  lua_setmetatable(L, -2);
+  *lp = language;
+}
+
+static void push_tags(lua_State *L, const hb_tag_t *tags, unsigned int count) {
+  unsigned int i;
+
+  if (!count) {
+    lua_pushnil(L);
+    return;
+  }
+
+  lua_createtable(L, count, 0);
+  for (i = 0; i < count; i++) {
+    push_tag(L, tags[i]);
+    lua_rawseti(L, -2, i + 1);
+  }
+}
+
+static int ot_tags_from_script_and_language(lua_State *L) {
+  Script *script = (Script *)luaL_checkudata(L, 1, "harfbuzz.Script");
+  Language *language = (Language *)luaL_checkudata(L, 2, "harfbuzz.Language");
+  hb_tag_t script_tags[HB_OT_MAX_TAGS_PER_SCRIPT];
+  hb_tag_t language_tags[HB_OT_MAX_TAGS_PER_LANGUAGE];
+  unsigned int script_count = HB_OT_MAX_TAGS_PER_SCRIPT;
+  unsigned int language_count = HB_OT_MAX_TAGS_PER_LANGUAGE;
+
+  hb_ot_tags_from_script_and_language(*script, *language, &script_count, script_tags, &language_count, language_tags);
+
+  push_tags(L, script_tags, script_count);
+  push_tags(L, language_tags, language_count);
+  return 2;
+}
+
+static int ot_tag_to_script(lua_State *L) {
+  Tag *tag = (Tag *)luaL_checkudata(L, 1, "harfbuzz.Tag");
+
+  push_script(L, hb_ot_tag_to_script(*tag));
+  return 1;
+}
+
+static int ot_tag_to_language(lua_State *L) {
+  Tag *tag = (Tag *)luaL_checkudata(L, 1, "harfbuzz.Tag");
+
+  push_language(L, hb_ot_tag_to_language(*tag));
+  return 1;
+}
+
+static int ot_tags_to_script_and_language(lua_State *L) {
+  Tag *script_tag = (Tag *)luaL_checkudata(L, 1, "harfbuzz.Tag");
+  Tag *language_tag = (Tag *)luaL_checkudata(L, 2, "harfbuzz.Tag");
+  hb_script_t script;
+  hb_language_t language;
+
+  hb_ot_tags_to_script_and_language(*script_tag, *language_tag, &script, &language);
+
+  push_script(L, script);
+  push_language(L, language);
+  return 2;
+}
+
 static const struct luaL_Reg ot_methods[] = {
   { NULL, NULL }
 };
 
 static const struct luaL_Reg ot_functions[] = {
+  { "tags_from_script_and_language", ot_tags_from_script_and_language },
+  { "tag_to_script", ot_tag_to_script },
+  { "tag_to_language", ot_tag_to_language },
+  { "tags_to_script_and_language", ot_tags_to_script_and_language },
   { NULL,  NULL }
 };
 
