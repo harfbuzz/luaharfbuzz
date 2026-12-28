@@ -99,9 +99,77 @@
 -- @function SubsetInput:keep_everything
 
 
+--- Wraps `hb_subset_input_get_flags`.
+--
+-- @return the current flags, an integer combining `SubsetInput.FLAGS_*` constants.
+-- @function SubsetInput:get_flags
+
+
+--- Wraps `hb_subset_input_set_flags`.
+--
+-- Replaces all the flags of the input. @{SubsetInput:keep_everything} sets flags
+-- too; to add a flag to them, combine it with the current flags:
+--
+--    input:keep_everything()
+--    input:set_flags(input:get_flags() | hb_subset.SubsetInput.FLAGS_DOWNGRADE_CFF2)
+--
+-- @param flags integer combining `SubsetInput.FLAGS_*` constants.
+-- @function SubsetInput:set_flags
+
+
 --- Wraps `hb_subset_input_destroy`.
 --
 -- Destructor for subset inputs. Normally this is invoked automatically by
 -- the garbage collector; applications rarely need to call it directly.
 --
 -- @function SubsetInput:__gc
+
+
+--- Subset Flags.
+-- Flags for @{SubsetInput:set_flags}.
+-- @section subset-flags
+
+--- Wraps `HB_SUBSET_FLAGS_DEFAULT`.
+-- @field SubsetInput.FLAGS_DEFAULT
+
+--- Wraps `HB_SUBSET_FLAGS_NO_HINTING`.
+-- @field SubsetInput.FLAGS_NO_HINTING
+
+--- Wraps `HB_SUBSET_FLAGS_RETAIN_GIDS`.
+-- @field SubsetInput.FLAGS_RETAIN_GIDS
+
+--- Wraps `HB_SUBSET_FLAGS_DESUBROUTINIZE`.
+-- @field SubsetInput.FLAGS_DESUBROUTINIZE
+
+--- Wraps `HB_SUBSET_FLAGS_NAME_LEGACY`.
+-- @field SubsetInput.FLAGS_NAME_LEGACY
+
+--- Wraps `HB_SUBSET_FLAGS_SET_OVERLAPS_FLAG`.
+-- @field SubsetInput.FLAGS_SET_OVERLAPS_FLAG
+
+--- Wraps `HB_SUBSET_FLAGS_PASSTHROUGH_UNRECOGNIZED`.
+-- @field SubsetInput.FLAGS_PASSTHROUGH_UNRECOGNIZED
+
+--- Wraps `HB_SUBSET_FLAGS_NOTDEF_OUTLINE`.
+-- @field SubsetInput.FLAGS_NOTDEF_OUTLINE
+
+--- Wraps `HB_SUBSET_FLAGS_GLYPH_NAMES`.
+-- @field SubsetInput.FLAGS_GLYPH_NAMES
+
+--- Wraps `HB_SUBSET_FLAGS_NO_PRUNE_UNICODE_RANGES`.
+-- @field SubsetInput.FLAGS_NO_PRUNE_UNICODE_RANGES
+
+--- Wraps `HB_SUBSET_FLAGS_NO_LAYOUT_CLOSURE`.
+-- @field SubsetInput.FLAGS_NO_LAYOUT_CLOSURE
+
+--- Wraps `HB_SUBSET_FLAGS_OPTIMIZE_IUP_DELTAS`.
+-- @field SubsetInput.FLAGS_OPTIMIZE_IUP_DELTAS
+
+--- Wraps `HB_SUBSET_FLAGS_NO_BIDI_CLOSURE`.
+-- @field SubsetInput.FLAGS_NO_BIDI_CLOSURE
+
+--- Wraps `HB_SUBSET_FLAGS_DOWNGRADE_CFF2`.
+-- @field SubsetInput.FLAGS_DOWNGRADE_CFF2
+
+--- Wraps `HB_SUBSET_FLAGS_CFF_IDENTITY_CHARSET`.
+-- @field SubsetInput.FLAGS_CFF_IDENTITY_CHARSET

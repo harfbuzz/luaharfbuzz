@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - name: Install Harfbuzz
-      run: sudo apt-get install libharfbuzz0b libharfbuzz-dev libharfbuzz-subset0
+    - name: Install HarfBuzz
+      run: /home/linuxbrew/.linuxbrew/bin/brew install harfbuzz
 
     - uses: actions/checkout@master
 
@@ -35,7 +35,9 @@ jobs:
         luarocks install ldoc
 
     - name: build
-      run: make build
+      run: |
+        echo 'variables = { HARFBUZZ_DIR = "/home/linuxbrew/.linuxbrew/opt/harfbuzz" }' > "$RUNNER_TEMP/luarocks.lua"
+        LUAROCKS_CONFIG="$RUNNER_TEMP/luarocks.lua" make build
 
     - name: test
       run: make test

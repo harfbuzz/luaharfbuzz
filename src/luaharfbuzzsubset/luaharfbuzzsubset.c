@@ -9,7 +9,7 @@ static int subset(lua_State *L) {
   hb_face_t* subset_face = hb_subset_or_fail(*face, *input);
   if (subset_face == NULL) {
       lua_pushnil(L);
-      return 0;
+      return 1;
   }
   // create a new userdata for the subset face
   hb_face_t **ud = (hb_face_t **)lua_newuserdata(L, sizeof(hb_face_t *));
