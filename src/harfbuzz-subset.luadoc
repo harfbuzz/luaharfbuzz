@@ -126,8 +126,7 @@
 
 
 --- Subset Flags.
--- Flags for @{SubsetInput:set_flags}. Constants that need a newer HarfBuzz than the
--- one in use are `nil`.
+-- Flags for @{SubsetInput:set_flags}.
 -- @section subset-flags
 
 --- Wraps `HB_SUBSET_FLAGS_DEFAULT`.
@@ -160,17 +159,17 @@
 --- Wraps `HB_SUBSET_FLAGS_NO_PRUNE_UNICODE_RANGES`.
 -- @field SubsetInput.FLAGS_NO_PRUNE_UNICODE_RANGES
 
---- Wraps `HB_SUBSET_FLAGS_NO_LAYOUT_CLOSURE`. Needs HarfBuzz 7.2.0.
+--- Wraps `HB_SUBSET_FLAGS_NO_LAYOUT_CLOSURE`.
 -- @field SubsetInput.FLAGS_NO_LAYOUT_CLOSURE
 
---- Wraps `HB_SUBSET_FLAGS_OPTIMIZE_IUP_DELTAS`. Needs HarfBuzz 8.5.0.
+--- Wraps `HB_SUBSET_FLAGS_OPTIMIZE_IUP_DELTAS`.
 -- @field SubsetInput.FLAGS_OPTIMIZE_IUP_DELTAS
 
---- Wraps `HB_SUBSET_FLAGS_NO_BIDI_CLOSURE`. Needs HarfBuzz 11.1.0.
+--- Wraps `HB_SUBSET_FLAGS_NO_BIDI_CLOSURE`.
 -- @field SubsetInput.FLAGS_NO_BIDI_CLOSURE
 
---- Wraps `HB_SUBSET_FLAGS_DOWNGRADE_CFF2`. Needs HarfBuzz 13.0.0.
+--- Wraps `HB_SUBSET_FLAGS_DOWNGRADE_CFF2`.
 -- @field SubsetInput.FLAGS_DOWNGRADE_CFF2
 
---- Wraps `HB_SUBSET_FLAGS_CFF_IDENTITY_CHARSET`. Needs HarfBuzz 14.3.0.
+--- Wraps `HB_SUBSET_FLAGS_CFF_IDENTITY_CHARSET`.
 -- @field SubsetInput.FLAGS_CFF_IDENTITY_CHARSET
