@@ -448,6 +448,27 @@
 --  * `flags`: glyph flags
 --  @function Buffer:get_glyphs
 
+--- Wraps `hb_buffer_get_glyph_infos` and `hb_glyph_info_get_glyph_flags`.
+--  Returns the data as separate lists, with one integer for each glyph. This is
+--  faster than @{Buffer:get_glyphs}, which creates a table for each glyph.
+--  @return list of glyph indices inside the font (before shaping, the Unicode codepoints).
+--  @return list of glyph cluster indices within input.
+--  @return list of glyph flags, `0` for a glyph without flags.
+--  @usage
+-- local codepoints, clusters, flags = buf:get_glyph_infos()
+--  @function Buffer:get_glyph_infos
+
+--- Wraps `hb_buffer_get_glyph_positions`.
+--  Returns the data as separate lists, with one integer for each glyph, in the
+--  same order as the lists of @{Buffer:get_glyph_infos}.
+--  @return list of horizontal advances.
+--  @return list of vertical advances.
+--  @return list of horizontal displacements.
+--  @return list of vertical displacements.
+--  @usage
+-- local x_advances, y_advances, x_offsets, y_offsets = buf:get_glyph_positions()
+--  @function Buffer:get_glyph_positions
+
 --- Cluster Levels.
 -- See [Harfbuzz docs](https://harfbuzz.github.io/harfbuzz-hb-buffer.html#hb-buffer-cluster-level-t) for more details
 -- about what each of these levels mean.

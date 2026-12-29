@@ -244,6 +244,42 @@ static int buffer_get_glyphs(lua_State *L) {
   return 1;
 }
 
+// Creates a table with one integer for each glyph
+#define PUSH_LIST(L, len, value)                                               \
+  do {                                                                         \
+    unsigned int i;                                                            \
+    lua_createtable(L, len, 0);                                                \
+    for (i = 0; i < len; i++) {                                                \
+      lua_pushinteger(L, value);                                               \
+      lua_rawseti(L, -2, i + 1);                                               \
+    }                                                                          \
+  } while (0)
+
+static int buffer_get_glyph_infos(lua_State *L) {
+  Buffer *b = (Buffer *)luaL_checkudata(L, 1, "harfbuzz.Buffer");
+  unsigned int len;
+  hb_glyph_info_t *info = hb_buffer_get_glyph_infos(*b, &len);
+
+  PUSH_LIST(L, len, info[i].codepoint);
+  PUSH_LIST(L, len, info[i].cluster);
+  PUSH_LIST(L, len, hb_glyph_info_get_glyph_flags(&info[i]) & HB_GLYPH_FLAG_DEFINED);
+
+  return 3;
+}
+
+static int buffer_get_glyph_positions(lua_State *L) {
+  Buffer *b = (Buffer *)luaL_checkudata(L, 1, "harfbuzz.Buffer");
+  unsigned int len;
+  hb_glyph_position_t *pos = hb_buffer_get_glyph_positions(*b, &len);
+
+  PUSH_LIST(L, len, pos[i].x_advance);
+  PUSH_LIST(L, len, pos[i].y_advance);
+  PUSH_LIST(L, len, pos[i].x_offset);
+  PUSH_LIST(L, len, pos[i].y_offset);
+
+  return 4;
+}
+
 static int buffer_reverse(lua_State *L) {
   Buffer *b = (Buffer *)luaL_checkudata(L, 1, "harfbuzz.Buffer");
 
@@ -302,6 +338,8 @@ static const struct luaL_Reg buffer_methods[] = {
   { "set_replacement_codepoint", buffer_set_replacement_codepoint },
   { "get_replacement_codepoint", buffer_get_replacement_codepoint },
   { "get_glyphs", buffer_get_glyphs },
+  { "get_glyph_infos", buffer_get_glyph_infos },
+  { "get_glyph_positions", buffer_get_glyph_positions },
   { "guess_segment_properties", buffer_guess_segment_properties },
   { "reset", buffer_reset },
   { "reverse", buffer_reverse },

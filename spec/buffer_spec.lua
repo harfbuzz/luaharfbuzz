@@ -159,6 +159,49 @@ describe("harfbuzz.Buffer", function()
 
   end)
 
+  it("can get the glyph infos and positions as lists", function()
+    local face = harfbuzz.Face.new('fonts/notonastaliq.ttf')
+    local font = harfbuzz.Font.new(face)
+    local buf = harfbuzz.Buffer.new()
+    buf:add_utf8("یہ یہ")
+    harfbuzz.shape(font, buf)
+
+    local glyphs = buf:get_glyphs()
+    local codepoints, clusters, flags = buf:get_glyph_infos()
+    local x_advances, y_advances, x_offsets, y_offsets = buf:get_glyph_positions()
+
+    assert.True(#glyphs > 0)
+    for _, list in ipairs({ codepoints, clusters, flags, x_advances, y_advances, x_offsets, y_offsets }) do
+      assert.are_equal(#glyphs, #list)
+    end
+
+    for i, g in ipairs(glyphs) do
+      assert.are_equal(g.codepoint, codepoints[i])
+      assert.are_equal(g.cluster, clusters[i])
+      assert.are_equal(g.flags or 0, flags[i])
+      assert.are_equal(g.x_advance, x_advances[i])
+      assert.are_equal(g.y_advance, y_advances[i])
+      assert.are_equal(g.x_offset, x_offsets[i])
+      assert.are_equal(g.y_offset, y_offsets[i])
+    end
+  end)
+
+  it("can get the infos of a buffer that was not shaped", function()
+    local b = harfbuzz.Buffer.new()
+    b:add(0x06CC, 42)
+    b:add(0x06C1, 43)
+    local codepoints, clusters, flags = b:get_glyph_infos()
+    assert.are_same({ 0x06CC, 0x06C1 }, codepoints)
+    assert.are_same({ 42, 43 }, clusters)
+    assert.are_same({ 0, 0 }, flags)
+  end)
+
+  it("returns empty lists for an empty buffer", function()
+    local b = harfbuzz.Buffer.new()
+    assert.are_same({ {}, {}, {} }, { b:get_glyph_infos() })
+    assert.are_same({ {}, {}, {}, {} }, { b:get_glyph_positions() })
+  end)
+
   it("can get the length of the buffer", function()
     local b = harfbuzz.Buffer.new()
     local s = "some string"
