@@ -153,6 +153,21 @@ static int font_get_glyph_v_advance(lua_State *L) {
   return 1;
 }
 
+static int font_get_glyph_v_origin(lua_State *L) {
+  Font *f = (Font *)luaL_checkudata(L, 1, "harfbuzz.Font");
+  hb_codepoint_t glyph = luaL_checkinteger(L, 2);
+  hb_position_t x, y;
+
+  if (hb_font_get_glyph_v_origin(*f, glyph, &x, &y)) {
+    lua_pushinteger(L, x);
+    lua_pushinteger(L, y);
+    return 2;
+  }
+
+  lua_pushnil(L);
+  return 1;
+}
+
 static int font_get_nominal_glyph(lua_State *L) {
   Font *f = (Font *)luaL_checkudata(L, 1, "harfbuzz.Font");
   hb_codepoint_t uni = luaL_checkinteger(L, 2);
@@ -200,6 +215,46 @@ static int font_ot_color_glyph_get_png(lua_State *L) {
     lua_pushnil(L);
   }
 
+  return 1;
+}
+
+static int font_ot_layout_get_baseline(lua_State *L) {
+  Font *f = (Font *)luaL_checkudata(L, 1, "harfbuzz.Font");
+  Tag *baseline = (Tag *)luaL_checkudata(L, 2, "harfbuzz.Tag");
+  Direction *dir = (Direction *)luaL_checkudata(L, 3, "harfbuzz.Direction");
+  Tag *script = (Tag *)luaL_checkudata(L, 4, "harfbuzz.Tag");
+  Tag *language = (Tag *)luaL_checkudata(L, 5, "harfbuzz.Tag");
+  hb_position_t coord;
+
+  if (hb_ot_layout_get_baseline(*f, (hb_ot_layout_baseline_tag_t) *baseline, *dir, *script, *language, &coord))
+    lua_pushinteger(L, coord);
+  else
+    lua_pushnil(L);
+
+  return 1;
+}
+
+static int font_ot_layout_get_baseline_with_fallback(lua_State *L) {
+  Font *f = (Font *)luaL_checkudata(L, 1, "harfbuzz.Font");
+  Tag *baseline = (Tag *)luaL_checkudata(L, 2, "harfbuzz.Tag");
+  Direction *dir = (Direction *)luaL_checkudata(L, 3, "harfbuzz.Direction");
+  Tag *script = (Tag *)luaL_checkudata(L, 4, "harfbuzz.Tag");
+  Tag *language = (Tag *)luaL_checkudata(L, 5, "harfbuzz.Tag");
+  hb_position_t coord = 0;
+
+  hb_ot_layout_get_baseline_with_fallback(*f, (hb_ot_layout_baseline_tag_t) *baseline, *dir, *script, *language, &coord);
+  lua_pushinteger(L, coord);
+
+  return 1;
+}
+
+static int font_ot_layout_lookup_get_optical_bound(lua_State *L) {
+  Font *f = (Font *)luaL_checkudata(L, 1, "harfbuzz.Font");
+  unsigned int lookup_index = (unsigned int) luaL_checkinteger(L, 2);
+  Direction *dir = (Direction *)luaL_checkudata(L, 3, "harfbuzz.Direction");
+  hb_codepoint_t glyph = (hb_codepoint_t) luaL_checkinteger(L, 4);
+
+  lua_pushinteger(L, hb_ot_layout_lookup_get_optical_bound(*f, lookup_index, *dir, glyph));
   return 1;
 }
 
@@ -310,11 +365,15 @@ static const struct luaL_Reg font_methods[] = {
   { "get_glyph_from_name", font_get_glyph_from_name },
   { "get_glyph_h_advance", font_get_glyph_h_advance },
   { "get_glyph_v_advance", font_get_glyph_v_advance },
+  { "get_glyph_v_origin", font_get_glyph_v_origin },
   { "get_nominal_glyph", font_get_nominal_glyph },
 #if HB_VERSION_MAJOR >= 3
   { "style_get_value", font_style_get_value },
 #endif
   { "ot_color_glyph_get_png", font_ot_color_glyph_get_png },
+  { "ot_layout_get_baseline", font_ot_layout_get_baseline },
+  { "ot_layout_get_baseline_with_fallback", font_ot_layout_get_baseline_with_fallback },
+  { "ot_layout_lookup_get_optical_bound", font_ot_layout_lookup_get_optical_bound },
   { "ot_metrics_get_position", font_ot_metrics_get_position },
   { "ot_metrics_get_variation", font_ot_metrics_get_variation },
   { "ot_metrics_get_x_variation", font_ot_metrics_get_x_variation },

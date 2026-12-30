@@ -31,6 +31,11 @@ static const struct luahb_constant_t ot_constants[] = {
   { "LAYOUT_NO_FEATURE_INDEX",       HB_OT_LAYOUT_NO_FEATURE_INDEX },
   { "LAYOUT_DEFAULT_LANGUAGE_INDEX", HB_OT_LAYOUT_DEFAULT_LANGUAGE_INDEX },
   { "LAYOUT_NO_VARIATIONS_INDEX",    HB_OT_LAYOUT_NO_VARIATIONS_INDEX },
+  { "LAYOUT_GLYPH_CLASS_UNCLASSIFIED", HB_OT_LAYOUT_GLYPH_CLASS_UNCLASSIFIED },
+  { "LAYOUT_GLYPH_CLASS_BASE_GLYPH",   HB_OT_LAYOUT_GLYPH_CLASS_BASE_GLYPH },
+  { "LAYOUT_GLYPH_CLASS_LIGATURE",     HB_OT_LAYOUT_GLYPH_CLASS_LIGATURE },
+  { "LAYOUT_GLYPH_CLASS_MARK",         HB_OT_LAYOUT_GLYPH_CLASS_MARK },
+  { "LAYOUT_GLYPH_CLASS_COMPONENT",    HB_OT_LAYOUT_GLYPH_CLASS_COMPONENT },
   { NULL, 0 }
 };
 
@@ -112,6 +117,13 @@ static int ot_tags_to_script_and_language(lua_State *L) {
   return 2;
 }
 
+static int ot_layout_get_horizontal_baseline_tag_for_script(lua_State *L) {
+  Script *script = (Script *)luaL_checkudata(L, 1, "harfbuzz.Script");
+
+  push_tag(L, (hb_tag_t) hb_ot_layout_get_horizontal_baseline_tag_for_script(*script));
+  return 1;
+}
+
 static const struct luaL_Reg ot_methods[] = {
   { NULL, NULL }
 };
@@ -121,6 +133,7 @@ static const struct luaL_Reg ot_functions[] = {
   { "tag_to_script", ot_tag_to_script },
   { "tag_to_language", ot_tag_to_language },
   { "tags_to_script_and_language", ot_tags_to_script_and_language },
+  { "layout_get_horizontal_baseline_tag_for_script", ot_layout_get_horizontal_baseline_tag_for_script },
   { NULL,  NULL }
 };
 

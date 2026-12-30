@@ -261,23 +261,157 @@ static int face_ot_layout_find_feature(lua_State *L) {
   return 2;
 }
 
+// Sets a field of the table on top of the stack, unless the name ID is invalid
+static void set_name_id(lua_State *L, const char *field, hb_ot_name_id_t name_id) {
+  if (name_id == HB_OT_NAME_ID_INVALID)
+    return;
+
+  lua_pushinteger(L, name_id);
+  lua_setfield(L, -2, field);
+}
+
+static int face_ot_layout_feature_get_name_ids(lua_State *L) {
+  Face *face = (Face *)luaL_checkudata(L, 1, "harfbuzz.Face");
+  Tag *table = (Tag *)luaL_checkudata(L, 2, "harfbuzz.Tag");
+  unsigned int feature_index = (unsigned int) luaL_checkinteger(L, 3);
+  hb_ot_name_id_t label_id, tooltip_id, sample_id, first_param_id;
+  unsigned int num_named_parameters;
+
+  if (hb_ot_layout_feature_get_name_ids(*face, *table, feature_index, &label_id, &tooltip_id, &sample_id,
+                                        &num_named_parameters, &first_param_id)) {
+    lua_createtable(L, 0, 5);
+    set_name_id(L, "label_id", label_id);
+    set_name_id(L, "tooltip_id", tooltip_id);
+    set_name_id(L, "sample_id", sample_id);
+    lua_pushinteger(L, num_named_parameters);
+    lua_setfield(L, -2, "num_named_parameters");
+    set_name_id(L, "first_param_id", first_param_id);
+  } else {
+    lua_pushnil(L);
+  }
+
+  return 1;
+}
+
+static int face_ot_layout_feature_get_characters(lua_State *L) {
+  Face *face = (Face *)luaL_checkudata(L, 1, "harfbuzz.Face");
+  Tag *table = (Tag *)luaL_checkudata(L, 2, "harfbuzz.Tag");
+  unsigned int feature_index = (unsigned int) luaL_checkinteger(L, 3);
+  hb_codepoint_t characters[STATIC_ARRAY_SIZE];
+  unsigned int count = hb_ot_layout_feature_get_characters(*face, *table, feature_index, 0, NULL, NULL);
+
+  if (count) {
+    unsigned int i = 0, offset = 0;
+    lua_createtable(L, count, 0);
+    do {
+      count = STATIC_ARRAY_SIZE;
+      hb_ot_layout_feature_get_characters(*face, *table, feature_index, offset, &count, characters);
+      for (i = 0; i < count; i++) {
+        lua_pushinteger(L, characters[i]);
+        lua_rawseti(L, -2, offset + i + 1);
+      }
+      offset += count;
+    } while (count == STATIC_ARRAY_SIZE);
+  } else {
+    lua_pushnil(L);
+  }
+
+  return 1;
+}
+
+// Pushes a list with the values of the set
+static void push_set(lua_State *L, const hb_set_t *set) {
+  unsigned int i = 0;
+  hb_codepoint_t c = HB_SET_VALUE_INVALID;
+
+  lua_createtable(L, hb_set_get_population(set), 0);
+  while (hb_set_next(set, &c)) {
+    lua_pushinteger(L, c);
+    lua_rawseti(L, -2, ++i);
+  }
+}
+
+// Converts an optional list of tags to an array that ends with HB_TAG_NONE.
+// The array is left on the stack, to be freed by Lua. Returns NULL for nil.
+static const hb_tag_t *opt_tag_list(lua_State *L, int arg) {
+  hb_tag_t *tags;
+  unsigned int i, count;
+
+  if (lua_isnoneornil(L, arg))
+    return NULL;
+
+  luaL_checktype(L, arg, LUA_TTABLE);
+  count = (unsigned int) lua_rawlen(L, arg);
+  tags = (hb_tag_t *)lua_newuserdata(L, (count + 1) * sizeof(*tags));
+  for (i = 0; i < count; i++) {
+    lua_rawgeti(L, arg, i + 1);
+    tags[i] = *(Tag *)luaL_checkudata(L, -1, "harfbuzz.Tag");
+    lua_pop(L, 1);
+  }
+  tags[count] = HB_TAG_NONE;
+
+  return tags;
+}
+
+static int face_ot_layout_collect_lookups(lua_State *L) {
+  Face *face = (Face *)luaL_checkudata(L, 1, "harfbuzz.Face");
+  Tag *table = (Tag *)luaL_checkudata(L, 2, "harfbuzz.Tag");
+  const hb_tag_t *scripts, *languages, *features;
+  hb_set_t *lookups;
+
+  lua_settop(L, 5);
+  scripts = opt_tag_list(L, 3);
+  languages = opt_tag_list(L, 4);
+  features = opt_tag_list(L, 5);
+
+  lookups = hb_set_create();
+  hb_ot_layout_collect_lookups(*face, *table, scripts, languages, features, lookups);
+  push_set(L, lookups);
+  hb_set_destroy(lookups);
+
+  return 1;
+}
+
+static int face_ot_layout_lookup_get_glyph_alternates(lua_State *L) {
+  Face *face = (Face *)luaL_checkudata(L, 1, "harfbuzz.Face");
+  unsigned int lookup_index = (unsigned int) luaL_checkinteger(L, 2);
+  hb_codepoint_t gid = (hb_codepoint_t) luaL_checkinteger(L, 3);
+  hb_codepoint_t alternates[STATIC_ARRAY_SIZE];
+  unsigned int count = hb_ot_layout_lookup_get_glyph_alternates(*face, lookup_index, gid, 0, NULL, NULL);
+
+  if (count) {
+    unsigned int i = 0, offset = 0;
+    lua_createtable(L, count, 0);
+    do {
+      count = STATIC_ARRAY_SIZE;
+      hb_ot_layout_lookup_get_glyph_alternates(*face, lookup_index, gid, offset, &count, alternates);
+      for (i = 0; i < count; i++) {
+        lua_pushinteger(L, alternates[i]);
+        lua_rawseti(L, -2, offset + i + 1);
+      }
+      offset += count;
+    } while (count == STATIC_ARRAY_SIZE);
+  } else {
+    lua_pushnil(L);
+  }
+
+  return 1;
+}
+
+static int face_ot_layout_get_glyph_class(lua_State *L) {
+  Face *face = (Face *)luaL_checkudata(L, 1, "harfbuzz.Face");
+  hb_codepoint_t gid = (hb_codepoint_t) luaL_checkinteger(L, 2);
+
+  lua_pushinteger(L, hb_ot_layout_get_glyph_class(*face, gid));
+  return 1;
+}
+
 static int face_collect_unicodes(lua_State *L) {
   Face *f = (Face *)luaL_checkudata(L, 1, "harfbuzz.Face");
   hb_set_t *codes = hb_set_create();
 
   hb_face_collect_unicodes (*f, codes);
-  lua_createtable(L, hb_set_get_population(codes), 0);
-  if (!hb_set_is_empty(codes)) {
-    unsigned int i = 0;
-    hb_codepoint_t c = HB_SET_VALUE_INVALID;
-
-    while (hb_set_next(codes, &c)) {
-      lua_pushinteger(L, ++i);
-      lua_pushinteger(L, c);
-      lua_rawset(L, -3);
-    }
-  }
-
+  push_set(L, codes);
   hb_set_destroy(codes);
 
   return 1;
@@ -646,6 +780,11 @@ static const struct luaL_Reg face_methods[] = {
   { "ot_layout_find_script", face_ot_layout_find_script },
   { "ot_layout_find_language", face_ot_layout_find_language },
   { "ot_layout_find_feature", face_ot_layout_find_feature },
+  { "ot_layout_feature_get_name_ids", face_ot_layout_feature_get_name_ids },
+  { "ot_layout_feature_get_characters", face_ot_layout_feature_get_characters },
+  { "ot_layout_collect_lookups", face_ot_layout_collect_lookups },
+  { "ot_layout_lookup_get_glyph_alternates", face_ot_layout_lookup_get_glyph_alternates },
+  { "ot_layout_get_glyph_class", face_ot_layout_get_glyph_class },
   { "ot_var_has_data", face_var_has_data },
   { "ot_var_find_axis_info", face_var_find_axis_info },
   { "ot_var_get_axis_infos", face_var_get_axis_infos },
