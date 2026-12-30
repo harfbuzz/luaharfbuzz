@@ -1,3 +1,4 @@
+#include <string.h>
 #include "luaharfbuzz.h"
 
 static int font_new(lua_State *L) {
@@ -185,6 +186,147 @@ static int font_destroy(lua_State *L) {
   return 0;
 }
 
+// The steps of an outline. They are collected here and not given to Lua at once, as an
+// error in Lua must not leave the functions of HarfBuzz that call the callbacks.
+typedef struct {
+  const char *name;
+  int count;
+  float coords[6];
+} DrawStep;
+
+typedef struct {
+  DrawStep *steps;
+  unsigned int count;
+  unsigned int size;
+  int failed;
+} Outline;
+
+// The state of the iterator
+typedef struct {
+  unsigned int count;
+  unsigned int next;
+  DrawStep steps[1];
+} OutlineIterator;
+
+static void add_step(void *draw_data, const char *name, int count, const float *coords) {
+  Outline *o = (Outline *)draw_data;
+  DrawStep *step;
+  int i;
+
+  if (o->failed)
+    return;
+
+  if (o->count == o->size) {
+    unsigned int size = o->size ? 2 * o->size : 64;
+    DrawStep *steps = realloc(o->steps, size * sizeof(*steps));
+    if (!steps) {
+      o->failed = 1;
+      return;
+    }
+    o->steps = steps;
+    o->size = size;
+  }
+
+  step = &o->steps[o->count++];
+  step->name = name;
+  step->count = count;
+  for (i = 0; i < count; i++)
+    step->coords[i] = coords[i];
+}
+
+static void draw_move_to(hb_draw_funcs_t *funcs, void *draw_data, hb_draw_state_t *st,
+                         float x, float y, void *user_data) {
+  const float coords[] = { x, y };
+  (void)funcs; (void)st; (void)user_data;
+  add_step(draw_data, "move_to", 2, coords);
+}
+
+static void draw_line_to(hb_draw_funcs_t *funcs, void *draw_data, hb_draw_state_t *st,
+                         float x, float y, void *user_data) {
+  const float coords[] = { x, y };
+  (void)funcs; (void)st; (void)user_data;
+  add_step(draw_data, "line_to", 2, coords);
+}
+
+static void draw_quadratic_to(hb_draw_funcs_t *funcs, void *draw_data, hb_draw_state_t *st,
+                              float cx, float cy, float x, float y, void *user_data) {
+  const float coords[] = { cx, cy, x, y };
+  (void)funcs; (void)st; (void)user_data;
+  add_step(draw_data, "quadratic_to", 4, coords);
+}
+
+static void draw_cubic_to(hb_draw_funcs_t *funcs, void *draw_data, hb_draw_state_t *st,
+                          float c1x, float c1y, float c2x, float c2y, float x, float y, void *user_data) {
+  const float coords[] = { c1x, c1y, c2x, c2y, x, y };
+  (void)funcs; (void)st; (void)user_data;
+  add_step(draw_data, "cubic_to", 6, coords);
+}
+
+static void draw_close_path(hb_draw_funcs_t *funcs, void *draw_data, hb_draw_state_t *st, void *user_data) {
+  (void)funcs; (void)st; (void)user_data;
+  add_step(draw_data, "close_path", 0, NULL);
+}
+
+// Without a function for quadratic curves HarfBuzz makes them cubic
+static hb_draw_funcs_t *new_draw_funcs(int quadratic) {
+  hb_draw_funcs_t *funcs = hb_draw_funcs_create();
+
+  hb_draw_funcs_set_move_to_func(funcs, draw_move_to, NULL, NULL);
+  hb_draw_funcs_set_line_to_func(funcs, draw_line_to, NULL, NULL);
+  if (quadratic)
+    hb_draw_funcs_set_quadratic_to_func(funcs, draw_quadratic_to, NULL, NULL);
+  hb_draw_funcs_set_cubic_to_func(funcs, draw_cubic_to, NULL, NULL);
+  hb_draw_funcs_set_close_path_func(funcs, draw_close_path, NULL, NULL);
+  hb_draw_funcs_make_immutable(funcs);
+
+  return funcs;
+}
+
+static int next_step(lua_State *L) {
+  OutlineIterator *it = (OutlineIterator *)lua_touserdata(L, lua_upvalueindex(1));
+  const DrawStep *step;
+  int i;
+
+  if (it->next >= it->count)
+    return 0;
+
+  step = &it->steps[it->next++];
+  lua_pushstring(L, step->name);
+  for (i = 0; i < step->count; i++)
+    lua_pushnumber(L, step->coords[i]);
+
+  return step->count + 1;
+}
+
+static int font_draw_glyph(lua_State *L) {
+  // Made at the first use, and kept
+  static hb_draw_funcs_t *draw_funcs[2] = { NULL, NULL };
+  Font *f = (Font *)luaL_checkudata(L, 1, "harfbuzz.Font");
+  hb_codepoint_t glyph = (hb_codepoint_t) luaL_checkinteger(L, 2);
+  int quadratic = lua_toboolean(L, 3);
+  Outline o = { NULL, 0, 0, 0 };
+  OutlineIterator *it;
+
+  if (!draw_funcs[quadratic])
+    draw_funcs[quadratic] = new_draw_funcs(quadratic);
+
+  hb_font_draw_glyph(*f, glyph, draw_funcs[quadratic], &o);
+  if (o.failed) {
+    free(o.steps);
+    return luaL_error(L, "not enough memory");
+  }
+
+  it = (OutlineIterator *)lua_newuserdata(L, sizeof(*it) + o.count * sizeof(*o.steps));
+  it->count = o.count;
+  it->next = 0;
+  if (o.count)
+    memcpy(it->steps, o.steps, o.count * sizeof(*o.steps));
+  free(o.steps);
+  lua_pushcclosure(L, next_step, 1);
+
+  return 1;
+}
+
 static int font_ot_color_glyph_get_png(lua_State *L) {
   Font *f = (Font *)luaL_checkudata(L, 1, "harfbuzz.Font");
   hb_codepoint_t gid = (hb_codepoint_t) luaL_checkinteger(L, 2);
@@ -314,6 +456,7 @@ static const struct luaL_Reg font_methods[] = {
 #if HB_VERSION_MAJOR >= 3
   { "style_get_value", font_style_get_value },
 #endif
+  { "draw_glyph", font_draw_glyph },
   { "ot_color_glyph_get_png", font_ot_color_glyph_get_png },
   { "ot_metrics_get_position", font_ot_metrics_get_position },
   { "ot_metrics_get_variation", font_ot_metrics_get_variation },

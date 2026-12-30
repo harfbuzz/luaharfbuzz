@@ -287,6 +287,33 @@
 --  @return style value as a number.
 --  @function Font:style_get_value
 
+--- Wraps `hb_font_draw_glyph`.
+--  @param glyph index inside the font.
+--  @param[opt=false] quadratic boolean, whether to return the quadratic curves of TrueType fonts as they are;
+--  otherwise they are converted to cubic ones.
+--  @return iterator over the steps of the outline, none if the glyph does not have one. Each step is its name and
+--  its coordinates, in the scale of the font:
+--
+--  * `"move_to", x, y`: start of a contour.
+--  * `"line_to", x, y`: straight line.
+--  * `"quadratic_to", cx, cy, x, y`: curve with one control point, only if `quadratic` is true.
+--  * `"cubic_to", c1x, c1y, c2x, c2y, x, y`: curve with two control points.
+--  * `"close_path"`: end of a contour.
+--  @usage
+-- -- the outline as operators of PDF
+-- for name, x1, y1, x2, y2, x3, y3 in font:draw_glyph(glyph) do
+--   if name == "move_to" then
+--     print(x1, y1, "m")
+--   elseif name == "line_to" then
+--     print(x1, y1, "l")
+--   elseif name == "cubic_to" then
+--     print(x1, y1, x2, y2, x3, y3, "c")
+--   else
+--     print("h")
+--   end
+-- end
+--  @function Font:draw_glyph
+
 --- Wraps `hb_ot_color_glyph_get_png`.
 --  @param glyph glyph index.
 --  @return `Blob` containing the PNG data, or `nil`.

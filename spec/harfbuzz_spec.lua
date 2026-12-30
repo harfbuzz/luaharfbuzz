@@ -163,6 +163,57 @@ describe("harfbuzz module", function()
       assert.are_equal(true,f:ot_color_has_svg())
     end)
 
+    describe("outlines of glyphs", function()
+      local font = harfbuzz.Font.new(harfbuzz.Face.new('fonts/Rajdhani-Regular.ttf'))
+      local function outline(glyph, quadratic)
+        local steps = {}
+        for name, x1, y1, x2, y2, x3, y3 in font:draw_glyph(glyph, quadratic) do
+          steps[#steps + 1] = { name, x1, y1, x2, y2, x3, y3 }
+        end
+        return steps
+      end
+      local function names(steps)
+        local result = {}
+        for _, step in ipairs(steps) do result[step[1]] = (result[step[1]] or 0) + 1 end
+        return result
+      end
+
+      it("can return lines", function()
+        local glyph = font:get_nominal_glyph(("I"):byte())
+        local extents = font:get_glyph_extents(glyph)
+        local steps = outline(glyph)
+        assert.are_equal("move_to", steps[1][1])
+        assert.are_same({ "close_path" }, steps[#steps])
+
+        local left, right, bottom, top = math.huge, -math.huge, math.huge, -math.huge
+        for i = 1, #steps - 1 do
+          local x, y = steps[i][2], steps[i][3]
+          left, right = math.min(left, x), math.max(right, x)
+          bottom, top = math.min(bottom, y), math.max(top, y)
+        end
+        assert.are_equal(extents.x_bearing, left)
+        assert.are_equal(extents.width, right - left)
+        assert.are_equal(extents.y_bearing, top)
+        assert.are_equal(extents.height, bottom - top)
+      end)
+
+      it("can return cubic or quadratic curves", function()
+        local glyph = font:get_nominal_glyph(("o"):byte())
+        local cubic, quadratic = names(outline(glyph)), names(outline(glyph, true))
+        assert.are_equal(2, cubic.move_to)
+        assert.are_equal(2, cubic.close_path)
+        assert.is_nil(cubic.quadratic_to)
+        assert.is_nil(quadratic.cubic_to)
+        assert.True(cubic.cubic_to > 0)
+        assert.are_equal(cubic.cubic_to, quadratic.quadratic_to)
+      end)
+
+      it("returns an empty list for a glyph without an outline", function()
+        assert.are_same({}, outline(font:get_nominal_glyph(0x20)))
+        assert.are_same({}, outline(100000))
+      end)
+    end)
+
     it("can return glyph color png", function()
       local f = harfbuzz.Face.new('fonts/TwitterColorEmoji-SVGinOT.ttf')
 
