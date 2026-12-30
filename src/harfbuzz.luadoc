@@ -210,6 +210,47 @@
 --  @return boolean indicating whether the feature was found, and its index.
 --  @function Face:ot_layout_find_feature
 
+--- Wraps `hb_ot_layout_feature_get_name_ids`.
+--  @param table_tag `Tag` for the layout table (`GSUB` or `GPOS`).
+--  @param feature_index index of the feature.
+--  @return table with `label_id`, `tooltip_id`, `sample_id`, `num_named_parameters` and `first_param_id`
+--  fields, or `nil` if the feature has no names. Only the features `ss01` to `ss20` and `cv01` to `cv99` have them.
+--  The IDs are for `Face:get_name`; those that HarfBuzz does not give are `nil`.
+--  @function Face:ot_layout_feature_get_name_ids
+
+--- Wraps `hb_ot_layout_feature_get_characters`.
+--  @param table_tag `Tag` for the layout table (`GSUB` or `GPOS`).
+--  @param feature_index index of a `cv01` to `cv99` feature.
+--  @return list of the codepoints that the feature has variants of, or `nil` if the font does not give them.
+--  @function Face:ot_layout_feature_get_characters
+
+--- Wraps `hb_ot_layout_collect_lookups`.
+--  @param table_tag `Tag` for the layout table (`GSUB` or `GPOS`).
+--  @param[opt] scripts list of script `Tag`s, or `nil` for all scripts.
+--  @param[opt] languages list of language `Tag`s, or `nil` for all languages.
+--  @param[opt] features list of feature `Tag`s, or `nil` for all features.
+--  @return list of lookup indices, in increasing order. Empty if there are none.
+--  @function Face:ot_layout_collect_lookups
+
+--- Wraps `hb_ot_layout_lookup_get_glyph_alternates`.
+--  @param lookup_index index of a `GSUB` lookup, for example from
+--  `Face:ot_layout_collect_lookups`.
+--  @param glyph index inside the font.
+--  @return list of the glyphs that the lookup can replace the glyph with, or
+--  `nil` if there are none. Only single and alternate substitutions have them.
+--  @usage
+-- local lookups = face:ot_layout_collect_lookups(harfbuzz.Tag.new("GSUB"),
+--   nil, nil, { harfbuzz.Tag.new("smcp") })
+-- for _, lookup in ipairs(lookups) do
+--   local alternates = face:ot_layout_lookup_get_glyph_alternates(lookup, glyph)
+-- end
+--  @function Face:ot_layout_lookup_get_glyph_alternates
+
+--- Wraps `hb_ot_layout_get_glyph_class`.
+--  @param glyph index inside the font.
+--  @return class of the glyph, see [Glyph Classes](#Glyph_Classes).
+--  @function Face:ot_layout_get_glyph_class
+
 
 --- Lua wrapper for `hb_font_t` type
 --  @type Font
@@ -276,6 +317,12 @@
 --  @return advance glyph advance of the glyph in vertical direction.
 --  @function Font:get_glyph_v_advance
 
+--- Wraps `hb_font_get_glyph_v_origin`.
+--  @param glyph index inside the font.
+--  @return the x and y coordinates of the origin for vertical text, relative to
+--  the origin for horizontal text, or `nil`.
+--  @function Font:get_glyph_v_origin
+
 --- Wraps `hb_font_get_nominal_glyph`.
 --  @param codepoint.
 --  @return glyph index or `nil` if `codepoint` is not supported by the font.
@@ -291,6 +338,32 @@
 --  @param glyph glyph index.
 --  @return `Blob` containing the PNG data, or `nil`.
 --  @function Font:ot_color_glyph_get_png
+
+--- Wraps `hb_ot_layout_get_baseline`.
+--  @param baseline_tag `Tag` of the baseline, for example `romn`, `hang`, `ideo` or `math`.
+--  @param direction `Direction` of the text.
+--  @param script_tag OpenType script `Tag`.
+--  @param language_tag OpenType language `Tag`.
+--  @return position of the baseline, or `nil` if the font does not have it.
+--  @function Font:ot_layout_get_baseline
+
+--- Wraps `hb_ot_layout_get_baseline_with_fallback`.
+--  Same as `Font:ot_layout_get_baseline`, but computes a position if the font
+--  does not have the baseline.
+--  @param baseline_tag `Tag` of the baseline.
+--  @param direction `Direction` of the text.
+--  @param script_tag OpenType script `Tag`.
+--  @param language_tag OpenType language `Tag`.
+--  @return position of the baseline.
+--  @function Font:ot_layout_get_baseline_with_fallback
+
+--- Wraps `hb_ot_layout_lookup_get_optical_bound`.
+--  @param lookup_index index of a `GPOS` lookup of the features `lfbd` or `rtbd`, for example from
+--  `Face:ot_layout_collect_lookups`.
+--  @param direction `Direction` for the edge of the glyph: `LTR` for the left one, `RTL` for the right one.
+--  @param glyph index inside the font.
+--  @return how far to move the edge of the glyph from the margin; negative if it sticks out into the margin.
+--  @function Font:ot_layout_lookup_get_optical_bound
 
 --- Wraps `hb_ot_metrics_get_position`.
 --  @param tag a `Tag` object for the metric.
@@ -724,6 +797,11 @@
 -- @return a `Language` object.
 -- @function ot.tags_to_script_and_language
 
+--- Wraps `hb_ot_layout_get_horizontal_baseline_tag_for_script`.
+-- @param script `Script` object.
+-- @return `Tag` of the baseline the script uses in horizontal text.
+-- @function ot.layout_get_horizontal_baseline_tag_for_script
+
 
 --- Predefined Name IDs.
 -- Predefined OpenType 'name' table name identifier.
@@ -818,3 +896,23 @@
 
 --- Wraps `HB_OT_LAYOUT_NO_VARIATIONS_INDEX`
 -- @field ot.LAYOUT_NO_VARIATIONS_INDEX
+
+--- Glyph Classes.
+-- See [Harfbuzz docs](https://harfbuzz.github.io/harfbuzz-hb-ot-layout.html#hb-ot-layout-glyph-class-t) for more details
+-- about what each of these classes mean.
+-- @section glyph-classes
+
+--- Wraps `HB_OT_LAYOUT_GLYPH_CLASS_UNCLASSIFIED`
+-- @field ot.LAYOUT_GLYPH_CLASS_UNCLASSIFIED
+
+--- Wraps `HB_OT_LAYOUT_GLYPH_CLASS_BASE_GLYPH`
+-- @field ot.LAYOUT_GLYPH_CLASS_BASE_GLYPH
+
+--- Wraps `HB_OT_LAYOUT_GLYPH_CLASS_LIGATURE`
+-- @field ot.LAYOUT_GLYPH_CLASS_LIGATURE
+
+--- Wraps `HB_OT_LAYOUT_GLYPH_CLASS_MARK`
+-- @field ot.LAYOUT_GLYPH_CLASS_MARK
+
+--- Wraps `HB_OT_LAYOUT_GLYPH_CLASS_COMPONENT`
+-- @field ot.LAYOUT_GLYPH_CLASS_COMPONENT

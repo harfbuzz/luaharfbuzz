@@ -242,6 +242,87 @@ describe("harfbuzz module", function()
       assert.are_same(13, i)
     end)
 
+    describe("layout lookups and glyph classes", function()
+      local stix = harfbuzz.Face.new('fonts/STIXTwoText[wght].ttf')
+      local font = harfbuzz.Font.new(stix)
+      local GSUB = harfbuzz.Tag.new("GSUB")
+      local smcp = { harfbuzz.Tag.new("smcp") }
+
+      it("can collect the lookups of features", function()
+        assert.are_same({ 9, 10, 11 }, stix:ot_layout_collect_lookups(GSUB, nil, nil, smcp))
+        assert.are_same({ 9, 10, 11, 31 },
+          stix:ot_layout_collect_lookups(GSUB, nil, nil, { harfbuzz.Tag.new("onum"), smcp[1] }))
+        assert.are_same({}, stix:ot_layout_collect_lookups(GSUB, nil, nil, { harfbuzz.Tag.new("zzzz") }))
+      end)
+
+      it("can collect the lookups of scripts and languages", function()
+        local latn, grek = { harfbuzz.Tag.new("latn") }, { harfbuzz.Tag.new("grek") }
+        local locl = { harfbuzz.Tag.new("locl") }
+        assert.are_same({ 0, 1 }, stix:ot_layout_collect_lookups(GSUB, latn, nil, locl))
+        assert.are_same({ 0 }, stix:ot_layout_collect_lookups(GSUB, latn, { harfbuzz.Tag.new("ROM ") }, locl))
+        assert.are_same({}, stix:ot_layout_collect_lookups(GSUB, grek, nil, locl))
+      end)
+
+      it("raises an error for lists of a wrong type", function()
+        assert.has_error(function() stix:ot_layout_collect_lookups(GSUB, "latn") end)
+        assert.has_error(function() stix:ot_layout_collect_lookups(GSUB, { "latn" }) end)
+      end)
+
+      it("can return the alternates of a glyph", function()
+        local glyph = font:get_nominal_glyph(("a"):byte())
+        local alternates
+        for _, lookup in ipairs(stix:ot_layout_collect_lookups(GSUB, nil, nil, smcp)) do
+          alternates = alternates or stix:ot_layout_lookup_get_glyph_alternates(lookup, glyph)
+        end
+
+        local buf = harfbuzz.Buffer.new()
+        buf:add_utf8("a")
+        harfbuzz.shape(font, buf, { features = "+smcp" })
+        local small_cap = buf:get_glyphs()[1].codepoint
+        assert.are_not_equal(glyph, small_cap)
+        assert.are_same({ small_cap }, alternates)
+      end)
+
+      it("returns nil for a glyph without alternates", function()
+        assert.is_nil(stix:ot_layout_lookup_get_glyph_alternates(9, 0))
+        assert.is_nil(stix:ot_layout_lookup_get_glyph_alternates(1000, 1))
+      end)
+
+      it("can return the names of a feature", function()
+        local quran = harfbuzz.Face.new('fonts/amiriquran-colored.ttf')
+        local arab, ss01 = harfbuzz.Tag.new("arab"), harfbuzz.Tag.new("ss01")
+        local _, script = quran:ot_layout_find_script(GSUB, arab)
+        local found, index = quran:ot_layout_find_feature(GSUB, script,
+          harfbuzz.ot.LAYOUT_DEFAULT_LANGUAGE_INDEX, ss01)
+        assert.True(found)
+        local names = quran:ot_layout_feature_get_name_ids(GSUB, index)
+        assert.are_equal("Low Baa dot following a Raa or Waw", quran:get_name(names.label_id))
+        assert.is_nil(names.tooltip_id)
+        assert.are_equal(0, names.num_named_parameters)
+        assert.is_nil(quran:ot_layout_feature_get_characters(GSUB, index))
+      end)
+
+      it("returns nil for a feature without names", function()
+        assert.is_nil(stix:ot_layout_feature_get_name_ids(GSUB, 0))
+        assert.is_nil(stix:ot_layout_feature_get_characters(GSUB, 0))
+      end)
+
+      it("can return the class of a glyph", function()
+        local ot = harfbuzz.ot
+        local amiri = harfbuzz.Face.new('fonts/amiri-regular.ttf')
+        local amiri_font = harfbuzz.Font.new(amiri)
+        local function class(char)
+          return amiri:ot_layout_get_glyph_class(amiri_font:get_nominal_glyph(char))
+        end
+        assert.are_equal(ot.LAYOUT_GLYPH_CLASS_BASE_GLYPH, class(0x20))
+        assert.are_equal(ot.LAYOUT_GLYPH_CLASS_LIGATURE, class(0xC0))
+        assert.are_equal(ot.LAYOUT_GLYPH_CLASS_MARK, class(0x300))
+
+        local emoji = harfbuzz.Face.new('fonts/notocoloremoji-subset.ttf')
+        assert.are_equal(ot.LAYOUT_GLYPH_CLASS_UNCLASSIFIED, emoji:ot_layout_get_glyph_class(1))
+      end)
+    end)
+
     it("can return variation axes", function()
       local f = harfbuzz.Face.new('fonts/STIXTwoText[wght].ttf')
 
@@ -371,6 +452,13 @@ describe("harfbuzz module", function()
       assert.are_equal(-5120, font:get_glyph_v_advance(1))
     end)
 
+    it("can get the vertical origin of a glyph", function()
+      local font = harfbuzz.Font.new(face)
+      local x, y = font:get_glyph_v_origin(0)
+      assert.are_equal(font:get_glyph_h_advance(0) // 2, x)
+      assert.are_equal("number", type(y))
+    end)
+
     it("can get nominal glyph for codepoint", function()
       local font = harfbuzz.Font.new(face)
       assert.are_equal(nil, font:get_nominal_glyph(0x0041))
@@ -414,6 +502,23 @@ describe("harfbuzz module", function()
         assert.are_equal(400, wght)
       end)
     end
+
+    it("can return baselines", function()
+      local font = harfbuzz.Font.new(face)
+      local LTR, latn, dflt = harfbuzz.Direction.LTR, harfbuzz.Tag.new("latn"), harfbuzz.Tag.new("dflt")
+      local romn, ideo = harfbuzz.Tag.new("romn"), harfbuzz.Tag.new("ideo")
+
+      -- the font has no BASE table
+      assert.is_nil(font:ot_layout_get_baseline(romn, LTR, latn, dflt))
+      assert.are_equal(0, font:ot_layout_get_baseline_with_fallback(romn, LTR, latn, dflt))
+      assert.True(font:ot_layout_get_baseline_with_fallback(ideo, LTR, latn, dflt) < 0)
+    end)
+
+    it("can return the optical bound of a glyph", function()
+      local font = harfbuzz.Font.new(face)
+      -- the font has no lookups for it
+      assert.are_equal(0, font:ot_layout_lookup_get_optical_bound(1000, harfbuzz.Direction.LTR, 1))
+    end)
 
     it("allows querying variation metrics", function()
       local f = harfbuzz.Font.new(harfbuzz.Face.new('fonts/STIXTwoText[wght].ttf'))
@@ -739,6 +844,15 @@ describe("harfbuzz module", function()
       local s, l = ot.tags_to_script_and_language(harfbuzz.Tag.new("arab"), harfbuzz.Tag.new("URD "))
       assert.are_equal(harfbuzz.Script.new("Arab"), s)
       assert.are_equal(harfbuzz.Language.new("ur"), l)
+    end)
+
+    it("returns the horizontal baseline of a script", function()
+      local function baseline(script)
+        return tostring(ot.layout_get_horizontal_baseline_tag_for_script(harfbuzz.Script.new(script)))
+      end
+      assert.are_equal("romn", baseline("Latn"))
+      assert.are_equal("hang", baseline("Deva"))
+      assert.are_equal("icfb", baseline("Hani"))
     end)
   end)
 end)
